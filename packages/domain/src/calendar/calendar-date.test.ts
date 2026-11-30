@@ -23,3 +23,10 @@ describe('CalendarDate', () => {
     expect(CalendarDate.parse('2027-08-14').toISO()).toBe('2027-08-14');
   });
 });
+
+describe('plusMonthsKeepingDay', () => {
+  it('conserva el día o usa el último del mes', () => {
+    expect(CalendarDate.parse('2026-11-04').plusMonthsKeepingDay(1).toISO()).toBe('2026-12-04');
+    expect(CalendarDate.parse('2027-01-31').plusMonthsKeepingDay(1).toISO()).toBe('2027-02-28');
+  });
+});

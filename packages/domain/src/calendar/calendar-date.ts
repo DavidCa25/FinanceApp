@@ -43,8 +43,16 @@ export class CalendarDate {
     return CalendarDate.of(this.year, this.month, this.day + days);
   }
 
+  /** Primer día del mes que queda `months` meses después. */
   addMonths(months: number): CalendarDate {
     return CalendarDate.of(this.year, this.month + months, 1);
+  }
+
+  /** El mismo día `months` meses después; si ese mes es más corto, su último día (31 ene → 28 feb). */
+  plusMonthsKeepingDay(months: number): CalendarDate {
+    const target = this.addMonths(months);
+    const lastDay = CalendarDate.lastDayOfMonth(target.year, target.month).day;
+    return CalendarDate.of(target.year, target.month, Math.min(this.day, lastDay));
   }
 
   weekday(): Weekday {
