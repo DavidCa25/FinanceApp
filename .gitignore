@@ -18,3 +18,4 @@ supabase/.temp/
 # Sistema
 .DS_Store
 *.log
+supabase/functions/api/index.js
