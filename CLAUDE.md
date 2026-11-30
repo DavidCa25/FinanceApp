@@ -4,7 +4,8 @@
 - **Nunca** agregar a Claude como coautor: nada de `Co-Authored-By`, `Claude-Session` ni "Generated with Claude Code" en commits, PRs, issues o comentarios.
 - Commits con Conventional Commits en español (`feat:`, `fix:`, `refactor:`, `docs:`, `test:`, `chore:`), con autor David Casillas y sin firma de Claude.
 - **Jamás** trabajar ni hacer commit/push en `main`, ni en ramas automáticas `claude/*`.
-- Siempre una rama por cambio con nombre que explique qué hace: `feature/…`, `fix/…`, `refactor/…`, `docs/…`, `test/…`, `chore/…` + descripción en kebab-case (ej. `feature/login-google`, `fix/calculo-quincena`).
+- **Una sola rama por etapa de trabajo** (ej. una fase completa), con todos sus cambios, para hacer la menor cantidad de PRs. No crear una rama por cada cambio.
+- El nombre de la rama explica qué hace: `feature/…`, `fix/…`, `refactor/…`, `docs/…`, `chore/…` + descripción en kebab-case (ej. `feature/base-del-proyecto`).
 - Los cambios llegan a `main` solo por Pull Request, que fusiona el equipo.
 - Nunca subir `.env` ni llaves secretas; solo `.env.example` sin valores.
 
