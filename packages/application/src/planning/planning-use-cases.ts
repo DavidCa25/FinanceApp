@@ -71,6 +71,20 @@ export class SavePaySchedule {
   }
 }
 
+/** Calendario de pago vigente de la persona (o `null` si usa el de por defecto). */
+export class GetMyPaySchedule {
+  constructor(private readonly schedules: PayScheduleRepository) {}
+
+  async execute(userId: string): Promise<Result<PayScheduleRecord | null, DataError>> {
+    const all = await this.schedules.listHousehold();
+    if (!all.ok) return all;
+    const current = all.value.find(
+      (schedule) => schedule.userId === userId && schedule.record.effectiveTo === null,
+    );
+    return ok(current?.record ?? null);
+  }
+}
+
 export class ListIncomes {
   constructor(private readonly incomes: IncomeRepository) {}
 
@@ -272,6 +286,31 @@ export class PlanGoal {
     const paydaysUntil = (end: CalendarDate) =>
       mySchedules.flatMap((schedule) => schedule.paydaysIn({ start: today.addDays(1), end }));
     return ok(planForGoal(goal.value, paydaysUntil, today));
+  }
+}
+
+/** Todas las metas con cuánto apartar por día de pago. */
+export class ListGoalPlans {
+  constructor(
+    private readonly deps: {
+      readonly goals: GoalRepository;
+      readonly schedules: PayScheduleRepository;
+      readonly clock: Clock;
+    },
+  ) {}
+
+  async execute(userId: string): Promise<Result<GoalWithPlan[], DataError>> {
+    const [goals, schedules] = await Promise.all([
+      this.deps.goals.list(),
+      this.deps.schedules.listHousehold(),
+    ]);
+    if (!goals.ok) return goals;
+    if (!schedules.ok) return schedules;
+    const today = this.deps.clock.today();
+    const mySchedules = schedulesFor(schedules.value, userId);
+    const paydaysUntil = (end: CalendarDate) =>
+      mySchedules.flatMap((schedule) => schedule.paydaysIn({ start: today.addDays(1), end }));
+    return ok(goals.value.map((goal) => planForGoal(goal, paydaysUntil, today)));
   }
 }
 

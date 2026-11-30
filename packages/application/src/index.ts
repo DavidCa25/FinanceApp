@@ -1,5 +1,6 @@
 export * from './accounts/account';
 export * from './accounts/account-use-cases';
+export * from './accounts/accounts-overview';
 export * from './auth/auth-gateway';
 export * from './auth/auth-use-cases';
 export * from './household/household';
