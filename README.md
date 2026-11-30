@@ -95,7 +95,7 @@ Compute › Workers & Pages › Crear › Importar repositorio › `FinanceApp`.
 
 | Campo                    | Valor                                                                                                                                  |
 | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Project name             | `nido`                                                                                                                                 |
+| Project name             | `financeapp`                                                                                                                           |
 | Build command            | `pnpm build:web`                                                                                                                       |
 | Deploy command           | `npx wrangler deploy`                                                                                                                  |
 | Path (Advanced settings) | vacío (raíz del repo)                                                                                                                  |
