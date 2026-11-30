@@ -8,6 +8,7 @@ const TABS: readonly TabItem[] = [
   { routeName: 'mas', label: 'Más', icon: 'more' },
 ];
 
+/** Expo Router solo muestra las pestañas declaradas explícitamente. */
 export default function TabsLayout() {
   return (
     <Tabs
@@ -24,6 +25,10 @@ export default function TabsLayout() {
           primaryActionLabel="Registrar gasto"
         />
       )}
-    />
+    >
+      {TABS.map((tab) => (
+        <Tabs.Screen key={tab.routeName} name={tab.routeName} options={{ title: tab.label }} />
+      ))}
+    </Tabs>
   );
 }
