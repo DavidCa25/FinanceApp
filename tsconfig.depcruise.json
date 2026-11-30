@@ -1,0 +1,13 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "@nido/domain": ["packages/domain/src/index.ts"],
+      "@nido/application": ["packages/application/src/index.ts"],
+      "@nido/infrastructure": ["packages/infrastructure/src/index.ts"],
+      "@nido/ui": ["packages/ui/src/index.ts"],
+      "@/*": ["apps/mobile/src/*"]
+    }
+  }
+}
