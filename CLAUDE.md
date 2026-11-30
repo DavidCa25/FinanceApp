@@ -1,0 +1,19 @@
+# Reglas del proyecto
+
+## Git
+- **Nunca** agregar a Claude como coautor: nada de `Co-Authored-By`, `Claude-Session` ni "Generated with Claude Code" en commits, PRs, issues o comentarios.
+- Commits con Conventional Commits en español (`feat:`, `fix:`, `refactor:`, `docs:`, `test:`, `chore:`).
+
+## Arquitectura y código
+- La arquitectura debe ser lo más limpia posible: capas de Clean Architecture / hexagonal (ver `docs/ARQUITECTURA.md`, sección 15). La regla de dependencias apunta siempre hacia el dominio.
+- Usar patrones de diseño donde aporten (Repository, Adapter, Strategy, Chain of Responsibility, Specification, Factory, Value Object, eventos de dominio), no por decorar.
+- Componentes **siempre reutilizables**: tokens → primitivas → componentes → patrones → features → pantallas. Las pantallas solo componen; no contienen lógica de negocio ni estilos sueltos.
+- Clean code en todo: nombres claros, funciones pequeñas con una responsabilidad, SOLID, sin números mágicos, sin `any`, TypeScript estricto, errores manejados de forma explícita.
+- Identificadores de código en inglés; textos de la interfaz y documentación en español.
+- Toda lógica financiera vive en `packages/domain` como funciones puras con pruebas.
+- Antes de terminar una tarea: tipos, lint y pruebas en verde.
+
+## Producto
+- Público: parejas en México que cobran por periodos configurables (por defecto 15 y último).
+- Costo $0: solo servicios con plan gratis.
+- Lo menos formulario posible: la captura llega sola a la bandeja; el usuario solo confirma.
