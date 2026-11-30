@@ -7,5 +7,7 @@
     "directory": "./apps/mobile/dist",
     // Cualquier ruta (ej. /login) sirve index.html y la resuelve Expo Router.
     "not_found_handling": "single-page-application"
-  }
+  },
+  // Cada rama con Pull Request recibe su propia URL de vista previa (`wrangler preview`).
+  "previews": {}
 }
