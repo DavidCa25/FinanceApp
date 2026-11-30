@@ -29,13 +29,15 @@ flowchart LR
   subgraph Gmail["Correo"]
     GAS["Google Apps Script\n(revisa etiqueta 'Nido')"]
   end
-  subgraph CF["Cloudflare (gratis)"]
-    PAGES["Pages\n(hosting PWA)"]
-    API["Workers: API\nHono + Better Auth + Drizzle\ningest · alerts · ics · cron"]
-  end
+  PAGES["Cloudflare Pages\n(hosting PWA, gratis)"]
+  GOO["Google\n(inicio de sesión)"]
   subgraph Supabase["Supabase (plan gratis)"]
+    AU["Auth\nGoogle OAuth"]
+    API["Edge Function 'api'\nHono: ingest · alerts · ics"]
     DB[("Postgres\nRLS por hogar")]
     ST[("Storage privado\ntickets y estados")]
+    RT["Realtime"]
+    CRON["pg_cron"]
   end
   CAL["Calendario iCloud\n(suscripción .ics)"]
 
@@ -43,8 +45,13 @@ flowchart LR
   SC -- "POST con token del dispositivo" --> API
   GAS -- "POST correo crudo" --> API
   PAGES --> PWA
-  PWA <-- "sesión Better Auth + API tipada" --> API
-  PWA -- "sube archivos con URL firmada" --> ST
+  PWA -- "Entrar con Google" --> AU
+  AU <--> GOO
+  PWA <-- "supabase-js con sesión (RLS)" --> DB
+  PWA <-- "cambios de la pareja" --> RT
+  PWA -- "sube archivos" --> ST
+  PWA -- "operaciones complejas" --> API
+  CRON --> API
   API --> DB
   API --> ST
   API -- "Web Push" --> PWA
@@ -64,12 +71,12 @@ flowchart LR
 | Estilos y temas | **NativeWind (Tailwind para RN) + tokens de diseño** en un solo archivo, modo claro/oscuro con `useColorScheme` + preferencia del usuario | Modo oscuro en todas las pantallas sin rediseñarlas; mismas clases en web y nativo. | Tamagui (más potente, curva mayor). |
 | Animación | **Reanimated + Moti**; **Skia** para efectos (aurora, brillo, anillos) | Funcionan en web y nativo a 60 fps. | Solo CSS (no llega a nativo). |
 | React Bits | Componentes de React Bits **solo vía Expo DOM components** (`'use dom'`) para efectos decorativos; los componentes principales (pila de tarjetas, dock, contador, anillo) se **reimplementan** con Reanimated/Skia con el estilo de React Bits | React Bits es React DOM: en web funciona directo, en nativo necesita WebView (más pesado). Su licencia (MIT + Commons Clause) permite uso comercial dentro de una app; no permite revender los componentes como tal. | Usar React Bits para toda la UI (en nativo serían WebViews por todos lados). |
-| Datos del servidor | **TanStack Query** + cliente tipado de la API (Hono RPC), persistido en IndexedDB/AsyncStorage | Caché, reintentos y cola de mutaciones offline. | Redux. |
+| Datos del servidor | **TanStack Query** sobre repositorios (supabase-js) y la función `api` (cliente tipado de Hono), persistido en IndexedDB/AsyncStorage | Caché, reintentos y cola de mutaciones offline. | Redux. |
 | Estado local | **Zustand** (tema, filtros, borradores) | Mínimo y simple. | Context para todo. |
 | Validación | **Zod** compartido cliente/servidor | Un solo esquema por entidad. | — |
-| Autenticación | **Better Auth** (plugins: `emailOTP`/`magicLink`, `passkey`, `organization`, `expo`) | Lo eligieron; es TypeScript, vive en nuestra API, el plugin `organization` ya trae miembros, roles e invitaciones (= hogar + código de pareja). | Supabase Auth (descartado por decisión del equipo). |
-| API | **Hono en Cloudflare Workers** + **Drizzle ORM** | Better Auth necesita un servidor propio; Workers es gratis (100 mil peticiones/día) y vive junto al hosting. Supabase no acepta a Better Auth como proveedor externo de JWT, así que la app **no** consulta la BD directo: todo pasa por la API. | Supabase Edge Functions (posible, pero separa auth y hosting). |
-| Base de datos y archivos | **Supabase** solo como **Postgres + Storage** (+ `pg_cron` opcional) | 500 MB BD y 1 GB archivos gratis; Postgres estándar, migrable a Neon u otro si hace falta. | Neon (equivalente para BD, sin storage). |
+| Autenticación | **Supabase Auth con Google** (aprobado). Respaldo: código por correo (OTP) si el login de Google falla en la PWA de iOS | Sin servidor extra; `auth.uid()` funciona directo en las políticas RLS y en Realtime; gratis hasta 50 mil usuarios activos al mes. Detrás del puerto `AuthGateway`, así que cambiar de proveedor después es escribir otro adaptador. | Better Auth (requería servidor propio y armar RLS a mano). |
+| Backend | **Una Edge Function `api` en Supabase con Hono** como enrutador: ingesta de Atajos, procesamiento de estados, alertas, feed `.ics`. El CRUD normal va directo con supabase-js + RLS. | Lo mínimo de servidor; Hono da rutas y middleware limpios; todo en un solo proveedor. | Cloudflare Workers (otro proveedor más sin necesidad). |
+| Base de datos y archivos | **Supabase**: Postgres + Storage + Realtime + `pg_cron`; migraciones SQL con Supabase CLI y tipos generados (`supabase gen types`) | 500 MB BD y 1 GB archivos gratis; Postgres estándar, migrable si hace falta. | Neon (solo BD). |
 | Hosting | **Cloudflare Pages** | Gratis, CDN, HTTPS, dominios `*.pages.dev`. | Vercel (también válido). |
 | Monorepo | **pnpm workspaces + Turborepo** | Compartir dominio/parsers entre app y API. | Repos separados. |
 | Pruebas | **Vitest** (dominio y parsers), **Playwright** (e2e web) | Los motores financieros deben estar probados con casos reales. | — |
@@ -97,10 +104,6 @@ repo/
 │  │  │  ├─ composition/           # raíz de composición: conecta casos de uso con adaptadores
 │  │  │  └─ shared/                # utilidades de presentación transversales
 │  │  └─ dom/                      # componentes 'use dom' (efectos React Bits)
-│  └─ api/                         # backend HTTP con Hono: ingesta, ics, cron (y auth si aplica)
-│     ├─ routes/                   # controladores delgados: validan, llaman caso de uso, responden
-│     ├─ middleware/               # token de dispositivo, sesión, límites, errores
-│     └─ composition/              # raíz de composición del servidor
 ├─ packages/
 │  ├─ domain/                      # entidades, value objects, servicios y eventos de dominio (puro)
 │  ├─ application/                 # casos de uso + puertos (interfaces) + DTOs
@@ -111,6 +114,10 @@ repo/
 │  └─ config/                      # tsconfig, biome, reglas de dependencias compartidas
 ├─ supabase/
 │  ├─ migrations/                  # SQL versionado + políticas RLS
+│  ├─ functions/api/               # Edge Function con Hono: ingesta, estados, alertas, ics
+│  │  ├─ routes/                   # controladores delgados: validan, llaman caso de uso, responden
+│  │  ├─ middleware/               # token de dispositivo, sesión, límites, errores
+│  │  └─ composition.ts            # raíz de composición del servidor
 │  └─ seed.sql                     # categorías, conceptos, reglas de libros, plantillas de bancos
 ├─ shortcuts/                      # Atajos de Apple exportados + guía
 └─ docs/
@@ -126,13 +133,14 @@ repo/
 Convenciones: dinero en **centavos enteros** (`bigint`), moneda `MXN` por defecto; fechas en `timestamptz` y cálculos de quincena en `America/Mexico_City`; todas las tablas llevan `household_id`, `created_by`, `created_at`, `updated_at`.
 
 ### 4.1 Hogar, personas y fechas de pago
-Las tablas de usuarios, sesiones, cuentas de acceso y verificación las crea **Better Auth**. Su plugin `organization` aporta `organization` (= **hogar**), `member` e `invitation`; las extendemos con campos propios.
+Los usuarios viven en `auth.users` de **Supabase Auth** (login con Google). Encima, tablas propias en el esquema `public`:
 
 | Tabla | Campos clave |
 |---|---|
-| `organization` (hogar) | nombre, reparto por defecto (`proporcional` / `mitad`), periodo del presupuesto |
-| `member` | usuario, hogar, rol, alias, `income_share` calculado de los ingresos |
-| `invitation` | + **código corto de 6 caracteres** (endpoint propio que traduce código → invitación), expira en 24 h, permisos propuestos |
+| `profiles` | `id` = `auth.users.id`, nombre, avatar (de Google), preferencias (tema, ocultar montos) |
+| `households` (hogar) | nombre, reparto por defecto (`proporcional` / `mitad`), periodo del presupuesto |
+| `household_members` | usuario, hogar, rol, alias, `income_share` calculado de los ingresos |
+| `household_invites` | **código corto de 6 caracteres**, expira en 24 h, permisos propuestos, usado por |
 | `pay_schedules` | por miembro y fuente de ingreso: frecuencia (`semanal`, `catorcenal`, `quincenal`, `mensual`, `irregular`), días (ej. 15 y último, o 10 y 25), regla de fin de semana/festivo (`dia_habil_anterior`, `siguiente`, `igual`), **vigente desde / hasta** |
 | `ingest_tokens` | token por dispositivo/atajo (**guardado como hash**), nombre, último uso, revocado |
 
@@ -184,14 +192,15 @@ Cada registro sensible tiene `visibility`:
 - `privado` → solo quien lo creó.
 - `solo_totales` → la pareja ve **agregados** (ej. % usado de la tarjeta), nunca cada compra.
 
-Cómo se aplica con Better Auth (sin Supabase Auth):
+Políticas RLS con `auth.uid()` de Supabase Auth:
 
-1. La API valida la sesión de Better Auth en cada petición.
-2. Se conecta a Postgres con un rol **`app_user` sin `BYPASSRLS`** y, dentro de una transacción, fija el contexto: `set_config('app.user_id', …, true)` y `set_config('app.household_id', …, true)`.
-3. Las políticas RLS leen `current_setting('app.user_id')`: un usuario solo accede a filas de hogares donde es miembro; `privado` exige `created_by = app.user_id`; `solo_totales` se expone con **vistas/funciones** que devuelven sumas.
-4. Además, la API filtra por hogar en cada consulta (Drizzle). RLS queda como segunda capa si la API tuviera un error.
+1. Una función `is_household_member(household_id)` (security definer) decide la pertenencia.
+2. `compartido`: cualquier miembro del hogar lee; `privado`: solo `created_by = auth.uid()`; `solo_totales`: la pareja no ve filas, solo **vistas/funciones** que devuelven sumas (ej. % usado de la tarjeta).
+3. Escrituras: solo miembros del hogar, y solo el autor edita sus registros privados.
+4. La ingesta desde Atajos no trae sesión: la función `api` valida el **token del dispositivo**, resuelve usuario y hogar, y escribe con permisos de servicio **acotados a ese hogar** (nunca expuestos a la app).
+5. Pruebas automáticas de políticas con usuarios de prueba (pgTAP).
 
-Esto implementa los interruptores de la pantalla «Invita a tu pareja». Sincronización entre los dos teléfonos: TanStack Query refresca al volver a la app y la API manda un aviso por Web Push cuando la pareja agrega algo compartido (sin Supabase Realtime).
+Esto implementa los interruptores de la pantalla «Invita a tu pareja». Sincronización entre los dos teléfonos: **Supabase Realtime** (respeta RLS) + Web Push para avisos.
 
 ---
 
@@ -269,7 +278,7 @@ Las **reglas de libros** (págate primero, hormiga, automatízalo, 50/30/20, gas
 
 ## 7. Procesos en segundo plano
 
-Corren como **Cron Triggers de Cloudflare Workers** (gratis) dentro de `apps/api/jobs`.
+Se programan con **`pg_cron`** + `pg_net`, que llaman a rutas de la función `api`.
 
 | Proceso | Cuándo | Qué hace |
 |---|---|---|
@@ -311,12 +320,13 @@ Manifest con íconos de Nido, service worker (Workbox) para uso sin conexión, c
 ---
 
 ## 9. Seguridad y privacidad
-- **Better Auth** con código por correo (`emailOTP`) o enlace mágico, **passkeys** (Face ID / huella vía WebAuthn) y Google opcional; Sign in with Apple cuando exista cuenta de desarrollador. Sin contraseñas: además de más cómodo, evita el hash de contraseñas que choca con el límite de CPU del plan gratis de Workers.
-- Cookies `httpOnly` en web; en nativo, sesión en SecureStore con el plugin `expo` de Better Auth.
+- **Supabase Auth con Google** (flujo PKCE). Respaldo: código por correo. Sign in with Apple cuando exista cuenta de desarrollador; en la app nativa, Google nativo con `signInWithIdToken`.
+- **Riesgo a probar en la fase 0:** el login de Google dentro de la PWA instalada en iPhone (la PWA y Safari no comparten almacenamiento). Si falla, se usa el código por correo en la PWA y Google en navegador/nativo.
+- Sesión en almacenamiento local en web; en nativo, SecureStore.
 - **RLS en todas las tablas** con contexto por petición (sección 4.5) + filtro por hogar en la API; pruebas automáticas de políticas (un miembro no puede leer lo privado del otro).
 - Storage privado; la API entrega URLs firmadas de corta duración para subir/ver archivos.
 - Sin contraseñas bancarias, sin números completos de tarjeta, PDFs descifrados solo en el dispositivo.
-- Llaves (BD, Storage, VAPID, secreto de Better Auth) solo como **secretos del Worker**, nunca en la app ni en el repositorio.
+- La app solo lleva la **llave pública** de Supabase (segura gracias a RLS). La llave de servicio, VAPID y el secreto de Google viven como **secretos de Supabase**, nunca en la app ni en el repositorio.
 - **Respaldo:** el plan gratis no tiene restauración a un punto en el tiempo → exportación CSV desde Ajustes + respaldo semanal cifrado (GitHub Action con `pg_dump` cifrado).
 
 ---
@@ -326,8 +336,8 @@ Manifest con íconos de Nido, service worker (Workbox) para uso sin conexión, c
 | Servicio | Plan | Costo |
 |---|---|---|
 | Supabase | Gratis (500 MB BD, 1 GB archivos, 2 proyectos) | $0 |
-| Cloudflare Pages + Workers | Gratis (Workers: 100 mil peticiones/día) | $0 |
-| Better Auth | Open source, corre en nuestro Worker | $0 |
+| Cloudflare Pages | Gratis | $0 |
+| Supabase Auth + Google OAuth | Gratis (hasta 50 mil usuarios activos/mes) | $0 |
 | GitHub + Actions | Gratis | $0 |
 | Google Apps Script | Gratis | $0 |
 | OCR (Apple Live Text / Tesseract.js), pdf.js, SheetJS | Open source / en el dispositivo | $0 |
@@ -359,7 +369,7 @@ Criterio para pasar de fase: lo usan los dos a diario durante 2 semanas sin volv
 | El disparador de Apple Pay falla o llega vacío | Respaldo por SMS/correo/estado + deduplicación; la bandeja muestra lo incompleto. |
 | Formatos de avisos de bancos desconocidos o cambiantes | Plantillas versionadas como datos + «Enseñar este formato» + pruebas con ejemplos reales. |
 | Los bancos avisan casi solo por notificación de su app | Atajo «Cuando reciba una notificación» (iOS 26+) como canal principal; como puede saltarse algunas, respaldo con Apple Pay, captura de pantalla de movimientos y estado de cuenta mensual + deduplicación. |
-| Better Auth no es proveedor externo aceptado por Supabase | La app nunca consulta la BD directo: todo por la API; RLS con contexto por petición (4.5). |
+| Login de Google en la PWA de iOS | Probarlo primero; respaldo con código por correo. |
 | Límites del plan gratis de Supabase | Compresión de imágenes, limpieza de estados, monitoreo de uso; plan de salida a Postgres estándar (migraciones SQL portables). |
 | Limitaciones de PWA en iOS | Instalación en inicio obligatoria para push; Atajos cubren widgets y Siri; ruta clara a nativo. |
 | Licencia de React Bits | Uso dentro de la app permitido; no redistribuir los componentes como biblioteca. Verificar LICENSE.md antes de comercializar. |
@@ -370,7 +380,7 @@ Criterio para pasar de fase: lo usan los dos a diario durante 2 semanas sin volv
 1. **Prueba de la notificación en sus iPhones:** crear a mano el atajo «Cuando reciba una notificación» de una app de banco y confirmar que corre sin preguntar y qué título/cuerpo trae. Mandar capturas de las notificaciones de compra de cada banco (datos sensibles tapados).
 2. ~~Días de pago~~ → 15 y último por defecto, **configurables** (`pay_schedules`). Falta: reparto por defecto (60/40 proporcional o 50/50).
 3. Nombre definitivo → define dominio, íconos y el texto de los Atajos.
-4. Crear los proyectos gratuitos de Supabase y Cloudflare (lo hacen ustedes; las llaves van como secretos, nunca en el chat).
+4. Crear los proyectos gratuitos de Supabase y Cloudflare y el cliente OAuth de Google (lo hacen ustedes; las llaves secretas nunca en el chat).
 
 ---
 
@@ -388,10 +398,10 @@ Criterio: usar librería siempre que resuelva algo que no es el núcleo del prod
 | Hoja inferior | `@gorhom/bottom-sheet` | Registro rápido, filtros. |
 | Gráficas | `victory-native` (Skia) | Reportes, patrimonio. |
 | Íconos | SVG propios con `react-native-svg` | Set de Nido ya diseñado. |
-| Autenticación | `better-auth` + `@better-auth/expo` + plugins `emailOTP`, `magicLink`, `passkey`, `organization` | Plugin comunitario de passkeys para Expo nativo cuando haya app nativa. |
-| Correos de código/invitación | `resend` (plan gratis) | Envío del código de acceso y de la invitación. |
-| API | `hono` (+ `hono/client` para RPC tipado) | Corre en Workers. |
-| ORM y migraciones | `drizzle-orm`, `drizzle-kit`, `postgres` | Conexión vía Hyperdrive o pooler de Supabase. |
+| Cliente de datos y auth | `@supabase/supabase-js` | Login con Google, CRUD con RLS, Storage, Realtime. |
+| Migraciones y tipos | Supabase CLI (`supabase migration`, `supabase gen types`), `pgTAP` | Pruebas de políticas RLS. |
+| Backend | `hono` (+ `hono/client` para RPC tipado) | Dentro de la Edge Function `api` (Deno). |
+| Login nativo (fase 4) | `@react-native-google-signin/google-signin` | Con `signInWithIdToken`. |
 | Archivos | `@supabase/storage-js` (solo en la API) | URLs firmadas. |
 | Datos del servidor / local | `@tanstack/react-query` (+ persistencia), `zustand` | Cola offline. |
 | Validación | `zod` | Compartido app/API/parsers. |
@@ -405,7 +415,7 @@ Criterio: usar librería siempre que resuelva algo que no es el núcleo del prod
 | Comprimir fotos | `browser-image-compression` (web), `expo-image-manipulator` (nativo) | ~200 KB por ticket. |
 | Cámara | `expo-camera`, `expo-image-picker` | |
 | Calendario iCloud | `ics` | Genera el feed `.ics`. |
-| Web Push | `web-push` (o implementación con Web Crypto en Workers) | VAPID. |
+| Web Push | `web-push` (o implementación con Web Crypto en Deno) | VAPID. |
 | PWA / offline | `workbox` | Service worker. |
 | Monorepo y calidad | `pnpm`, `turbo`, `typescript`, `biome` (lint + formato), `dependency-cruiser` (fronteras entre capas) | |
 | Variantes de componentes | `tailwind-variants` | Variantes tipadas en el design system. |
@@ -432,7 +442,7 @@ flowchart TB
 |---|---|---|
 | **Dominio** | `Money`, `Percentage`, `PayPeriod`, `CardLast4` (value objects); `Transaction`, `Account`, `Goal`, `Household` (entidades con invariantes); `GoalPlanner`, `SplitCalculator`, `AlertEngine`, `Deduplicator` (servicios); `TransactionConfirmed`, `GoalFellBehind` (eventos) | Importar React, Supabase, fechas del sistema o red. |
 | **Aplicación** | Casos de uso: `IngestRawEvent`, `ConfirmInboxItem`, `PlanGoal`, `InvitePartner`, `ImportStatement`, `ScanReceipt`, `SettleBalance`… Puertos: `TransactionRepository`, `AccountRepository`, `AuthGateway`, `FileStorage`, `Notifier`, `Clock`, `OcrReader`, `StatementReader`, `ParserRegistry`, `UnitOfWork` | Saber qué base de datos, proveedor de login o librería hay detrás. |
-| **Infraestructura** | Adaptadores que implementan los puertos: `PostgresTransactionRepository` (Drizzle), `SupabaseFileStorage`, `GoogleAuthGateway`, `WebPushNotifier`, `PdfJsStatementReader`, `TesseractOcrReader`, `ShortcutOcrReader` | Tener reglas de negocio. |
+| **Infraestructura** | Adaptadores que implementan los puertos: `SupabaseTransactionRepository`, `SupabaseFileStorage`, `SupabaseAuthGateway` (Google), `WebPushNotifier`, `PdfJsStatementReader`, `TesseractOcrReader`, `ShortcutOcrReader` | Tener reglas de negocio. |
 | **Presentación** | Pantallas que solo componen; `useXxxViewModel` que llama casos de uso vía TanStack Query; componentes del design system | Hacer cálculos financieros o consultas directas. |
 
 **Raíz de composición:** un solo lugar por app (`composition/`) crea los adaptadores y los inyecta en los casos de uso (inyección de dependencias por constructor, sin librería). En pruebas se inyectan dobles en memoria (`InMemoryTransactionRepository`, `FixedClock`). Cambiar de proveedor de login, base de datos u OCR = escribir otro adaptador, sin tocar dominio ni pantallas.
