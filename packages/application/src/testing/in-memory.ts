@@ -1,0 +1,340 @@
+import {
+  type BudgetConcept,
+  CalendarDate,
+  domainError,
+  err,
+  Money,
+  ok,
+  type Result,
+} from '@nido/domain';
+import type { Account, AccountInput, AccountRepository } from '../accounts/account';
+import type {
+  Household,
+  HouseholdError,
+  HouseholdInvite,
+  HouseholdRepository,
+} from '../household/household';
+import type { IngestToken, IngestTokenRepository } from '../ingest/ingest-token';
+import type {
+  BudgetRepository,
+  Goal,
+  GoalInput,
+  GoalRepository,
+  Income,
+  IncomeInput,
+  IncomeRepository,
+  MemberPaySchedule,
+  PayScheduleRepository,
+} from '../planning/planning';
+import type { Clock } from '../shared/clock';
+import type { DataError } from '../shared/errors';
+import type {
+  Category,
+  CategoryRepository,
+  NewTransaction,
+  Transaction,
+  TransactionChanges,
+  TransactionFilter,
+  TransactionRepository,
+  TransactionStatus,
+} from '../transactions/transaction';
+
+/**
+ * Dobles en memoria de los puertos. Sirven para probar casos de uso y pantallas sin red ni base de datos.
+ */
+
+const notFound = (what: string): DataError => domainError('NOT_FOUND', `${what} no existe`);
+
+let sequence = 0;
+const nextId = (prefix: string) => `${prefix}-${++sequence}`;
+
+export class FixedClock implements Clock {
+  constructor(private readonly isoDateTime: string) {}
+
+  now(): Date {
+    return new Date(this.isoDateTime);
+  }
+
+  today(): CalendarDate {
+    return CalendarDate.parse(this.isoDateTime.slice(0, 10));
+  }
+}
+
+export class InMemoryTransactionRepository implements TransactionRepository {
+  readonly items: Transaction[] = [];
+
+  constructor(private readonly userId = 'user-1') {}
+
+  async list(filter: TransactionFilter): Promise<Result<Transaction[], DataError>> {
+    const search = filter.search?.toLowerCase();
+    const matches = this.items.filter(
+      (t) =>
+        (!filter.status || t.status === filter.status) &&
+        (!filter.from || t.occurredAt >= filter.from) &&
+        (!filter.to || t.occurredAt <= filter.to) &&
+        (!search || t.merchant.toLowerCase().includes(search)),
+    );
+    return ok(
+      matches
+        .sort((a, b) => b.occurredAt.getTime() - a.occurredAt.getTime())
+        .slice(0, filter.limit),
+    );
+  }
+
+  async findById(id: string): Promise<Result<Transaction, DataError>> {
+    const found = this.items.find((t) => t.id === id);
+    return found ? ok(found) : err(notFound('Movimiento'));
+  }
+
+  async create(input: NewTransaction): Promise<Result<Transaction, DataError>> {
+    const transaction: Transaction = {
+      ...input,
+      id: nextId('tx'),
+      createdBy: this.userId,
+      paidBy: this.userId,
+      location: null,
+    };
+    this.items.push(transaction);
+    return ok(transaction);
+  }
+
+  async update(id: string, changes: TransactionChanges): Promise<Result<Transaction, DataError>> {
+    const index = this.items.findIndex((t) => t.id === id);
+    const current = this.items[index];
+    if (!current) return err(notFound('Movimiento'));
+    const updated = { ...current, ...changes };
+    this.items[index] = updated;
+    return ok(updated);
+  }
+
+  async setStatus(
+    ids: readonly string[],
+    status: TransactionStatus,
+  ): Promise<Result<void, DataError>> {
+    for (const id of ids) {
+      const index = this.items.findIndex((t) => t.id === id);
+      const current = this.items[index];
+      if (current) this.items[index] = { ...current, status };
+    }
+    return ok(undefined);
+  }
+}
+
+export const DEFAULT_TEST_CATEGORIES: Category[] = [
+  { id: 'groceries', name: 'Súper', concept: 'variable', isSmallSpend: false },
+  { id: 'small-spend', name: 'Hormiga', concept: 'variable', isSmallSpend: true },
+  { id: 'home', name: 'Hogar y renta', concept: 'fixed', isSmallSpend: false },
+  { id: 'fun', name: 'Diversión', concept: 'fun', isSmallSpend: false },
+  { id: 'health', name: 'Salud', concept: 'health', isSmallSpend: false },
+];
+
+export class StaticCategoryRepository implements CategoryRepository {
+  constructor(private readonly categories: Category[] = DEFAULT_TEST_CATEGORIES) {}
+
+  async list(): Promise<Result<Category[], DataError>> {
+    return ok(this.categories);
+  }
+}
+
+export class InMemoryIncomeRepository implements IncomeRepository {
+  readonly items: Income[] = [];
+
+  constructor(private readonly userId = 'user-1') {}
+
+  async listHousehold(): Promise<Result<Income[], DataError>> {
+    return ok([...this.items]);
+  }
+
+  async save(input: IncomeInput, id?: string): Promise<Result<Income, DataError>> {
+    const income: Income = { ...input, id: id ?? nextId('income'), userId: this.userId };
+    const index = this.items.findIndex((item) => item.id === id);
+    if (index >= 0) this.items[index] = income;
+    else this.items.push(income);
+    return ok(income);
+  }
+
+  async remove(id: string): Promise<Result<void, DataError>> {
+    const index = this.items.findIndex((item) => item.id === id);
+    if (index >= 0) this.items.splice(index, 1);
+    return ok(undefined);
+  }
+}
+
+export class InMemoryPayScheduleRepository implements PayScheduleRepository {
+  readonly items: MemberPaySchedule[] = [];
+
+  constructor(private readonly userId = 'user-1') {}
+
+  async listHousehold(): Promise<Result<MemberPaySchedule[], DataError>> {
+    return ok([...this.items]);
+  }
+
+  async replaceMine(
+    record: MemberPaySchedule['record'],
+    closePreviousOn: CalendarDate,
+  ): Promise<Result<void, DataError>> {
+    for (const [index, item] of this.items.entries()) {
+      if (item.userId === this.userId && item.record.effectiveTo === null) {
+        this.items[index] = {
+          ...item,
+          record: { ...item.record, effectiveTo: closePreviousOn.toISO() },
+        };
+      }
+    }
+    this.items.push({ id: nextId('schedule'), userId: this.userId, record });
+    return ok(undefined);
+  }
+}
+
+export class InMemoryBudgetRepository implements BudgetRepository {
+  allocations: Partial<Record<BudgetConcept, Money>> = {};
+
+  async getAllocations(): Promise<Result<Partial<Record<BudgetConcept, Money>>, DataError>> {
+    return ok({ ...this.allocations });
+  }
+
+  async saveAllocations(
+    allocations: Partial<Record<BudgetConcept, Money>>,
+  ): Promise<Result<void, DataError>> {
+    this.allocations = { ...this.allocations, ...allocations };
+    return ok(undefined);
+  }
+}
+
+export class InMemoryGoalRepository implements GoalRepository {
+  readonly items: Goal[] = [];
+
+  constructor(private readonly userId = 'user-1') {}
+
+  async list(): Promise<Result<Goal[], DataError>> {
+    return ok([...this.items]);
+  }
+
+  async findById(id: string): Promise<Result<Goal, DataError>> {
+    const goal = this.items.find((item) => item.id === id);
+    return goal ? ok(goal) : err(notFound('Meta'));
+  }
+
+  async create(input: GoalInput): Promise<Result<Goal, DataError>> {
+    const goal: Goal = {
+      ...input,
+      id: nextId('goal'),
+      createdBy: this.userId,
+      milestones: input.milestones.map((milestone) => ({ ...milestone, id: nextId('milestone') })),
+    };
+    this.items.push(goal);
+    return ok(goal);
+  }
+
+  async addContribution(goalId: string, amount: Money): Promise<Result<void, DataError>> {
+    const index = this.items.findIndex((item) => item.id === goalId);
+    const goal = this.items[index];
+    if (!goal) return err(notFound('Meta'));
+    this.items[index] = { ...goal, saved: goal.saved.add(amount) };
+    return ok(undefined);
+  }
+
+  async archive(id: string): Promise<Result<void, DataError>> {
+    const index = this.items.findIndex((item) => item.id === id);
+    if (index >= 0) this.items.splice(index, 1);
+    return ok(undefined);
+  }
+}
+
+export class InMemoryAccountRepository implements AccountRepository {
+  readonly items: Account[] = [];
+
+  constructor(private readonly userId = 'user-1') {}
+
+  async list(): Promise<Result<Account[], DataError>> {
+    return ok([...this.items]);
+  }
+
+  async create(input: AccountInput): Promise<Result<Account, DataError>> {
+    const account: Account = { ...input, id: nextId('account'), ownerId: this.userId };
+    this.items.push(account);
+    return ok(account);
+  }
+
+  async update(id: string, input: AccountInput): Promise<Result<Account, DataError>> {
+    const index = this.items.findIndex((item) => item.id === id);
+    if (index < 0) return err(notFound('Cuenta'));
+    const account: Account = { ...input, id, ownerId: this.userId };
+    this.items[index] = account;
+    return ok(account);
+  }
+
+  async archive(id: string): Promise<Result<void, DataError>> {
+    const index = this.items.findIndex((item) => item.id === id);
+    if (index >= 0) this.items.splice(index, 1);
+    return ok(undefined);
+  }
+}
+
+export class InMemoryHouseholdRepository implements HouseholdRepository {
+  household: Household | null = null;
+  readonly invites = new Map<string, string>();
+
+  constructor(private readonly user = { id: 'user-1', name: 'David' }) {}
+
+  async findMine(): Promise<Result<Household | null, DataError>> {
+    return ok(this.household);
+  }
+
+  async create(name: string): Promise<Result<string, HouseholdError>> {
+    if (this.household) return err(domainError('ALREADY_IN_HOUSEHOLD', 'Ya tienes un hogar.'));
+    this.household = {
+      id: nextId('household'),
+      name,
+      defaultSplit: 'proportional',
+      members: [{ userId: this.user.id, displayName: this.user.name, role: 'owner' }],
+    };
+    return ok(this.household.id);
+  }
+
+  async createInvite(): Promise<Result<HouseholdInvite, HouseholdError>> {
+    if (!this.household) return err(domainError('NOT_IN_HOUSEHOLD', 'Primero crea tu hogar.'));
+    const code = 'ABC234';
+    this.invites.set(code, this.household.id);
+    return ok({ code, expiresAt: new Date(Date.now() + 86_400_000) });
+  }
+
+  async join(code: string): Promise<Result<string, HouseholdError>> {
+    const householdId = this.invites.get(code);
+    if (!householdId) return err(domainError('INVALID_INVITE', 'Código inválido.'));
+    return ok(householdId);
+  }
+}
+
+export class InMemoryIngestTokenRepository implements IngestTokenRepository {
+  readonly items: IngestToken[] = [];
+
+  async list(): Promise<Result<IngestToken[], DataError>> {
+    return ok([...this.items]);
+  }
+
+  async create(name: string): Promise<Result<string, DataError>> {
+    this.items.push({
+      id: nextId('token'),
+      name,
+      createdAt: new Date(),
+      lastUsedAt: null,
+      revoked: false,
+    });
+    return ok(`nido_${'a'.repeat(48)}`);
+  }
+
+  async revoke(id: string): Promise<Result<void, DataError>> {
+    const index = this.items.findIndex((item) => item.id === id);
+    const token = this.items[index];
+    if (token) this.items[index] = { ...token, revoked: true };
+    return ok(undefined);
+  }
+}
+
+/** Atajo para crear montos en pruebas. */
+export const pesos = (amount: number): Money => {
+  const result = Money.fromPesos(amount);
+  if (!result.ok) throw new Error(result.error.message);
+  return result.value;
+};

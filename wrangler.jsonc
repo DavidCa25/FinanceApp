@@ -1,11 +1,13 @@
 // Publicación de la PWA en Cloudflare Workers (archivos estáticos, plan gratis).
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "nido",
+  "name": "financeapp",
   "compatibility_date": "2026-11-30",
   "assets": {
     "directory": "./apps/mobile/dist",
     // Cualquier ruta (ej. /login) sirve index.html y la resuelve Expo Router.
     "not_found_handling": "single-page-application"
-  }
+  },
+  // Cada rama con Pull Request recibe su propia URL de vista previa (`wrangler preview`).
+  "previews": {}
 }

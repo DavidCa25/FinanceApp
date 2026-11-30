@@ -1,0 +1,73 @@
+import type { TransactionSource } from '@nido/application';
+import type { SplitMode } from '@nido/domain';
+
+export const sourceLabel: Record<TransactionSource, string> = {
+  manual: 'Registro manual',
+  apple_pay: 'Apple Pay',
+  notification: 'Notificación',
+  screenshot: 'Captura de pantalla',
+  sms: 'SMS',
+  email: 'Correo',
+  statement: 'Estado de cuenta',
+  receipt: 'Ticket',
+};
+
+export const splitOptions: ReadonlyArray<{ value: SplitMode; label: string }> = [
+  { value: 'personal', label: 'Mío' },
+  { value: 'equal', label: 'Mitad' },
+  { value: 'proportional', label: 'Proporcional' },
+];
+
+export const visibilityOptions = [
+  { value: 'shared', label: 'Compartido' },
+  { value: 'private', label: 'Privado' },
+] as const;
+
+export const strings = {
+  quickEntry: {
+    title: 'Registrar',
+    close: 'Cerrar',
+    kindLabel: 'Tipo de movimiento',
+    expense: 'Gasto',
+    income: 'Ingreso',
+    merchantLabel: '¿En qué?',
+    merchantPlaceholder: 'Ej. Tacos, Superama, gasolina',
+    category: 'Categoría',
+    account: 'Cuenta',
+    noAccount: 'Sin cuenta',
+    split: 'De quién',
+    visibility: 'Quién lo ve',
+    save: 'Guardar',
+    amountLabel: (amount: string) => `Monto ${amount}`,
+  },
+  inbox: {
+    title: 'Bandeja',
+    pending: (count: number) => (count === 1 ? '1 por confirmar' : `${count} por confirmar`),
+    acceptAll: 'Aceptar todo',
+    correct: 'Correcto',
+    change: 'Cambiar',
+    discard: 'Descartar',
+    emptyTitle: 'Todo al día',
+    emptyBody: 'Lo que llegue de Apple Pay y tus bancos aparecerá aquí para que solo lo confirmes.',
+    uncategorized: 'Sin categoría',
+  },
+  movements: {
+    title: 'Movimientos',
+    search: 'Buscar comercio',
+    searchPlaceholder: 'Ej. Superama',
+    emptyTitle: 'Sin movimientos',
+    emptyBody: 'Registra un gasto con el botón + o conecta el atajo de Apple Pay.',
+  },
+  detail: {
+    title: 'Detalle',
+    save: 'Guardar cambios',
+    confirm: 'Confirmar',
+    note: 'Nota',
+    notePlaceholder: 'Opcional',
+    yourShare: 'Te toca',
+    partnerShare: 'A tu pareja le toca',
+    privateHint: 'Privado: tu pareja no lo ve.',
+  },
+  loadError: 'No pudimos cargar la información.',
+  retry: 'Reintentar',
+} as const;

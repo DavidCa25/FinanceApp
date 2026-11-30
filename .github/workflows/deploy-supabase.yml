@@ -1,0 +1,46 @@
+name: Desplegar Supabase
+
+# Al fusionar en main: aplica migraciones pendientes y publica la Edge Function `api`.
+on:
+  push:
+    branches: [main]
+    paths:
+      - supabase/migrations/**
+      - apps/api/**
+      - packages/domain/**
+      - packages/application/**
+      - packages/infrastructure/**
+      - .github/workflows/deploy-supabase.yml
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-supabase
+  cancel-in-progress: false
+
+env:
+  SUPABASE_PROJECT_REF: wdhewkenbcjpesfvdebz
+  SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+  SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+  # La CLI pide confirmación para cambios en el proyecto alojado.
+  SUPABASE_YES: "true"
+
+jobs:
+  deploy:
+    name: Migraciones y Edge Function
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Vincular proyecto
+        run: npx supabase link --project-ref "$SUPABASE_PROJECT_REF"
+      - name: Aplicar migraciones
+        run: npx supabase db push --remote --password "$SUPABASE_DB_PASSWORD" --yes
+      - name: Empaquetar la API
+        run: pnpm build:api
+      - name: Publicar Edge Function
+        run: npx supabase functions deploy api --no-verify-jwt --use-api --yes

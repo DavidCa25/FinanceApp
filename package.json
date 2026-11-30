@@ -14,11 +14,18 @@
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
     "boundaries": "depcruise apps packages --config .dependency-cruiser.cjs",
-    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm boundaries"
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm boundaries",
+    "build:web:e2e": "pnpm --filter @nido/mobile exec expo export --platform web --output-dir dist-e2e",
+    "test:e2e": "pnpm build:api && node scripts/with-local-supabase.mjs node scripts/e2e.mjs",
+    "test:integration": "node scripts/with-local-supabase.mjs pnpm --filter @nido/api --filter @nido/infrastructure test",
+    "build:api": "pnpm --filter @nido/api build:api"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.9",
+    "@playwright/test": "1.63.0",
+    "deno": "2.9.6",
     "dependency-cruiser": "18.9.0",
+    "supabase": "3.4.0",
     "turbo": "2.11.13",
     "typescript": "~6.0.3",
     "wrangler": "^4.169.1"
