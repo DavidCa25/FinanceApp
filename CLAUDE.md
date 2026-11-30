@@ -2,7 +2,11 @@
 
 ## Git
 - **Nunca** agregar a Claude como coautor: nada de `Co-Authored-By`, `Claude-Session` ni "Generated with Claude Code" en commits, PRs, issues o comentarios.
-- Commits con Conventional Commits en español (`feat:`, `fix:`, `refactor:`, `docs:`, `test:`, `chore:`).
+- Commits con Conventional Commits en español (`feat:`, `fix:`, `refactor:`, `docs:`, `test:`, `chore:`), con autor David Casillas y sin firma de Claude.
+- **Jamás** trabajar ni hacer commit/push en `main`, ni en ramas automáticas `claude/*`.
+- Siempre una rama por cambio con nombre que explique qué hace: `feature/…`, `fix/…`, `refactor/…`, `docs/…`, `test/…`, `chore/…` + descripción en kebab-case (ej. `feature/login-google`, `fix/calculo-quincena`).
+- Los cambios llegan a `main` solo por Pull Request, que fusiona el equipo.
+- Nunca subir `.env` ni llaves secretas; solo `.env.example` sin valores.
 
 ## Arquitectura y código
 - La arquitectura debe ser lo más limpia posible: capas de Clean Architecture / hexagonal (ver `docs/ARQUITECTURA.md`, sección 15). La regla de dependencias apunta siempre hacia el dominio.
