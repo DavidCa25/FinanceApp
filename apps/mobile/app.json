@@ -1,0 +1,51 @@
+{
+  "expo": {
+    "name": "Nido",
+    "slug": "nido",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "nido",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#0F1115",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "app.nido.finanzas"
+    },
+    "android": {
+      "package": "app.nido.finanzas",
+      "adaptiveIcon": {
+        "backgroundColor": "#0F1115",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+      }
+    },
+    "web": {
+      "output": "single",
+      "bundler": "metro",
+      "favicon": "./assets/images/favicon.png",
+      "name": "Nido",
+      "shortName": "Nido",
+      "lang": "es-MX",
+      "themeColor": "#0F1115",
+      "backgroundColor": "#0F1115",
+      "display": "standalone"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#0F1115",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 96
+        }
+      ],
+      "expo-font"
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}
