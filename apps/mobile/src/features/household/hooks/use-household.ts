@@ -1,0 +1,33 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useContainer } from '@/composition/container-context';
+import { queryKeys } from '@/shared/data/query-keys';
+import { unwrap } from '@/shared/data/result-query';
+
+export const useHousehold = () => {
+  const { household } = useContainer();
+  return useQuery({
+    queryKey: queryKeys.household,
+    queryFn: () => unwrap(household.getMine.execute()),
+  });
+};
+
+/** Crear o unirse: al terminar, todo lo del hogar se vuelve a cargar. */
+export const useHouseholdSetup = () => {
+  const { household } = useContainer();
+  const queryClient = useQueryClient();
+  const onSuccess = () => queryClient.invalidateQueries();
+  const create = useMutation({
+    mutationFn: (name: string) => unwrap(household.create.execute(name)),
+    onSuccess,
+  });
+  const join = useMutation({
+    mutationFn: (code: string) => unwrap(household.join.execute(code)),
+    onSuccess,
+  });
+  return { create, join };
+};
+
+export const useCreateInvite = () => {
+  const { household } = useContainer();
+  return useMutation({ mutationFn: () => unwrap(household.createInvite.execute()) });
+};

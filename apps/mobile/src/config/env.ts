@@ -6,6 +6,8 @@ export interface AppConfig {
   readonly supabaseUrl: string;
   readonly supabasePublishableKey: string;
   readonly siteUrl: string;
+  /** URL a la que el Atajo de Apple Pay manda cada pago. */
+  readonly applePayEndpoint: string;
 }
 
 const required = (name: string, value: string | undefined): string => {
@@ -17,11 +19,15 @@ const required = (name: string, value: string | undefined): string => {
   return value;
 };
 
-export const loadAppConfig = (): AppConfig => ({
-  supabaseUrl: required('EXPO_PUBLIC_SUPABASE_URL', process.env.EXPO_PUBLIC_SUPABASE_URL),
-  supabasePublishableKey: required(
-    'EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY',
-    process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
-  ),
-  siteUrl: required('EXPO_PUBLIC_SITE_URL', process.env.EXPO_PUBLIC_SITE_URL),
-});
+export const loadAppConfig = (): AppConfig => {
+  const supabaseUrl = required('EXPO_PUBLIC_SUPABASE_URL', process.env.EXPO_PUBLIC_SUPABASE_URL);
+  return {
+    supabaseUrl,
+    supabasePublishableKey: required(
+      'EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY',
+      process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+    ),
+    siteUrl: required('EXPO_PUBLIC_SITE_URL', process.env.EXPO_PUBLIC_SITE_URL),
+    applePayEndpoint: `${supabaseUrl}/functions/v1/api/ingest/apple-pay`,
+  };
+};

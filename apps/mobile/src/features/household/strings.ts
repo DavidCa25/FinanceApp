@@ -1,0 +1,26 @@
+export const strings = {
+  setup: {
+    title: 'Su nido',
+    subtitle: 'Crea el hogar o únete al de tu pareja.',
+    createTitle: 'Crear nuestro hogar',
+    nameLabel: 'Nombre del hogar',
+    namePlaceholder: 'Ej. Casa Casillas',
+    create: 'Crear hogar',
+    joinTitle: 'Tengo un código de mi pareja',
+    codeLabel: 'Código de 6 caracteres',
+    codePlaceholder: 'Ej. 7K4QN2',
+    join: 'Unirme',
+  },
+  partner: {
+    title: 'Pareja',
+    members: 'Integrantes',
+    owner: 'Creó el hogar',
+    member: 'Integrante',
+    inviteTitle: 'Invita a tu pareja',
+    inviteBody: 'Comparte este código. Vence en 24 horas y solo sirve una vez.',
+    generate: 'Generar código',
+    share: 'Compartir código',
+    shareMessage: (code: string) => `Únete a nuestro hogar en Nido con el código ${code}`,
+    complete: 'Ya están los dos. Lo compartido lo ven ambos; lo privado, solo quien lo registra.',
+  },
+} as const;
