@@ -20,6 +20,7 @@
     "@biomejs/biome": "2.6.9",
     "dependency-cruiser": "18.9.0",
     "turbo": "2.11.13",
-    "typescript": "~6.0.3"
+    "typescript": "~6.0.3",
+    "wrangler": "^4.169.1"
   }
 }

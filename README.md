@@ -51,21 +51,22 @@ Incluye lint y formato (Biome), tipos, pruebas (Vitest) y fronteras entre capas 
    3. En «URI de redireccionamiento autorizados» agrega: `https://wdhewkenbcjpesfvdebz.supabase.co/auth/v1/callback`.
    4. Copia el ID y el secreto del cliente a Supabase › Authentication › Sign In / Providers › Google y actívalo.
 3. **URLs permitidas:** en Supabase › Authentication › URL Configuration:
-   - Site URL: la URL de Cloudflare Pages (ej. `https://nido.pages.dev`).
+   - Site URL: la URL de Cloudflare (ej. `https://nido.<tu-subdominio>.workers.dev`).
    - Redirect URLs: esa misma URL y `http://localhost:8081`.
 
-## Publicar en Cloudflare Pages
+## Publicar en Cloudflare (Workers, archivos estáticos)
 
-Compute › Workers & Pages › Crear › Pages › Conectar con Git › repositorio `FinanceApp`:
+Compute › Workers & Pages › Crear › Importar repositorio › `FinanceApp`. La configuración vive en `wrangler.jsonc`.
 
-| Campo                | Valor                                                                                                                           |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Rama de producción   | `main`                                                                                                                          |
-| Comando de build     | `pnpm build:web`                                                                                                                |
-| Carpeta de salida    | `apps/mobile/dist`                                                                                                              |
-| Variables de entorno | `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `EXPO_PUBLIC_SITE_URL` (la URL de Pages), `NODE_VERSION=22` |
+| Campo                    | Valor                                                                                                                                  |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Project name             | `nido`                                                                                                                                 |
+| Build command            | `pnpm build:web`                                                                                                                       |
+| Deploy command           | `npx wrangler deploy`                                                                                                                  |
+| Path (Advanced settings) | vacío (raíz del repo)                                                                                                                  |
+| Variables de build       | `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `EXPO_PUBLIC_SITE_URL` (la URL `*.workers.dev`), `NODE_VERSION=22` |
 
-Cada rama con PR recibe su propia URL de vista previa para probar en el iPhone antes de fusionar.
+La rama de producción es `main`. Con «Preview builds» activado, cada rama recibe su propia URL para probar en el iPhone antes de fusionar.
 
 ## Instalar en el iPhone
 
