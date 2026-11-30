@@ -1,0 +1,20 @@
+# Dependencias y builds
+node_modules/
+dist/
+.expo/
+.turbo/
+web-build/
+coverage/
+
+# Variables de entorno: nunca se suben
+.env
+.env.*
+!.env.example
+
+# Supabase local
+supabase/.branches/
+supabase/.temp/
+
+# Sistema
+.DS_Store
+*.log
