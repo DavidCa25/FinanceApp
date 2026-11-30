@@ -1,0 +1,25 @@
+{
+  "name": "nido",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @nido/mobile start",
+    "web": "pnpm --filter @nido/mobile web",
+    "build:web": "turbo run build:web",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write .",
+    "boundaries": "depcruise apps packages --config .dependency-cruiser.cjs",
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm boundaries"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.9",
+    "dependency-cruiser": "18.9.0",
+    "turbo": "2.11.13",
+    "typescript": "~6.0.3"
+  }
+}
