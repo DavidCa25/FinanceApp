@@ -1,4 +1,4 @@
-import { domainError, err, type Result } from '@nido/domain';
+import { domainError, err, ok, type Result } from '@nido/domain';
 import type { DataError } from '../shared/errors';
 import { validationError } from '../shared/errors';
 import type { Household, HouseholdError, HouseholdInvite, HouseholdRepository } from './household';
@@ -53,14 +53,32 @@ export class CreateHouseholdInvite {
   }
 }
 
+/** Normaliza y valida el código antes de ir al servidor. */
+const parseInviteCode = (rawCode: string): Result<string, HouseholdError> => {
+  const code = normalizeInviteCode(rawCode);
+  return INVITE_CODE_PATTERN.test(code)
+    ? ok(code)
+    : err(domainError('INVALID_INVITE', 'El código tiene 6 letras o números.'));
+};
+
 export class JoinHousehold {
   constructor(private readonly households: HouseholdRepository) {}
 
   async execute(rawCode: string): Promise<Result<string, HouseholdError>> {
-    const code = normalizeInviteCode(rawCode);
-    if (!INVITE_CODE_PATTERN.test(code)) {
-      return err(domainError('INVALID_INVITE', 'El código tiene 6 letras o números.'));
-    }
-    return this.households.join(code);
+    const code = parseInviteCode(rawCode);
+    return code.ok ? this.households.join(code.value) : code;
+  }
+}
+
+/**
+ * Cada quien creó su hogar: quien está sola o solo en el suyo se une al de su pareja con todos
+ * sus datos (lo privado sigue privado) y su hogar actual desaparece.
+ */
+export class MoveToPartnerHousehold {
+  constructor(private readonly households: HouseholdRepository) {}
+
+  async execute(rawCode: string): Promise<Result<string, HouseholdError>> {
+    const code = parseInviteCode(rawCode);
+    return code.ok ? this.households.moveToHousehold(code.value) : code;
   }
 }

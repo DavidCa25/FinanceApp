@@ -26,6 +26,7 @@ export type HouseholdErrorCode =
   | 'ALREADY_IN_HOUSEHOLD'
   | 'INVALID_INVITE'
   | 'HOUSEHOLD_FULL'
+  | 'HOUSEHOLD_NOT_EMPTY'
   | 'NOT_IN_HOUSEHOLD';
 export type HouseholdError = DomainError<HouseholdErrorCode> | DataError;
 
@@ -35,6 +36,11 @@ export interface HouseholdRepository {
   rename(name: string): Promise<Result<void, DataError>>;
   createInvite(): Promise<Result<HouseholdInvite, HouseholdError>>;
   join(code: string): Promise<Result<string, HouseholdError>>;
+  /**
+   * Se une al hogar del código llevando todo lo de su hogar actual (si está sola o solo en él);
+   * el hogar actual desaparece. Sin hogar, equivale a `join`.
+   */
+  moveToHousehold(code: string): Promise<Result<string, HouseholdError>>;
 }
 
 export const MAX_HOUSEHOLD_MEMBERS = 2;
