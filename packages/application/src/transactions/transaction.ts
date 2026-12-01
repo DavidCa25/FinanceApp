@@ -30,6 +30,20 @@ export interface TransactionCapture {
   readonly possibleDuplicateOf: string | null;
 }
 
+/** Tipos de deducción personal del SAT. */
+export const DEDUCTIBLE_KINDS = [
+  'medical',
+  'dental',
+  'education',
+  'funeral',
+  'donation',
+  'mortgage-interest',
+  'insurance',
+  'retirement',
+  'other',
+] as const;
+export type DeductibleKind = (typeof DEDUCTIBLE_KINDS)[number];
+
 export interface Transaction {
   readonly id: string;
   readonly createdBy: string;
@@ -47,6 +61,8 @@ export interface Transaction {
   readonly source: TransactionSource;
   readonly location: TransactionLocation | null;
   readonly capture?: TransactionCapture;
+  /** Si es deducible en la declaración anual, de qué tipo. */
+  readonly deductibleKind?: DeductibleKind;
 }
 
 export interface NewTransaction {
@@ -75,7 +91,7 @@ export type TransactionChanges = Partial<
     | 'visibility'
     | 'occurredAt'
   >
->;
+> & { readonly deductibleKind?: DeductibleKind | null };
 
 export interface TransactionFilter {
   readonly status?: TransactionStatus;

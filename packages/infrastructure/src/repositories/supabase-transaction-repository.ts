@@ -2,6 +2,7 @@ import type {
   Category,
   CategoryRepository,
   DataError,
+  DeductibleKind,
   NewTransaction,
   Transaction,
   TransactionCapture,
@@ -44,10 +45,11 @@ interface TransactionRow {
   original_amount_cents: number | null;
   original_currency: string | null;
   possible_duplicate_of: string | null;
+  deductible_kind: DeductibleKind | null;
 }
 
 const COLUMNS =
-  'id, created_by, paid_by, account_id, kind, amount_cents, occurred_at, merchant, category_id, note, status, split, visibility, source, location_lat, location_lng, location_label, card_last4, original_amount_cents, original_currency, possible_duplicate_of';
+  'id, created_by, paid_by, account_id, kind, amount_cents, occurred_at, merchant, category_id, note, status, split, visibility, source, location_lat, location_lng, location_label, card_last4, original_amount_cents, original_currency, possible_duplicate_of, deductible_kind';
 
 const MANUAL_SOURCE = 'manual';
 
@@ -88,6 +90,7 @@ const toTransaction = (row: TransactionRow): Transaction => ({
         }
       : null,
   ...(row.source === MANUAL_SOURCE ? {} : { capture: captureOf(row) }),
+  ...(row.deductible_kind ? { deductibleKind: row.deductible_kind } : {}),
 });
 
 const changesToRow = (changes: TransactionChanges): Record<string, unknown> => {
@@ -100,6 +103,7 @@ const changesToRow = (changes: TransactionChanges): Record<string, unknown> => {
   if (changes.split) row.split = changes.split;
   if (changes.visibility) row.visibility = changes.visibility;
   if (changes.occurredAt) row.occurred_at = changes.occurredAt.toISOString();
+  if (changes.deductibleKind !== undefined) row.deductible_kind = changes.deductibleKind;
   return row;
 };
 
