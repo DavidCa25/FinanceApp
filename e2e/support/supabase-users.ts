@@ -85,18 +85,28 @@ export const createHouseholdWithToken = async (user: TestUser, name: string): Pr
   return token.data as string;
 };
 
+type SecretRow = { secret: string };
+
 /** Secreto con el que pg_cron llama a la tarea de avisos (solo existe en la base de datos). */
 export const localJobSecret = (): string => {
+  // `--agent no`: la CLI cambia el formato si cree que la usa un agente; así siempre es un arreglo.
   const output = execFileSync(
     'npx',
-    ['supabase', 'db', 'query', 'select secret from private.job_settings', '-o', 'json'],
-    {
-      cwd: resolve(__dirname, '../..'),
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'ignore'],
-    },
+    [
+      'supabase',
+      'db',
+      'query',
+      'select secret from private.job_settings',
+      '-o',
+      'json',
+      '--agent',
+      'no',
+    ],
+    { cwd: resolve(__dirname, '../..'), encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] },
   );
-  const secret = (JSON.parse(output) as { rows: Array<{ secret: string }> }).rows[0]?.secret;
+  const parsed = JSON.parse(output) as SecretRow[] | { rows: SecretRow[] };
+  const rows = Array.isArray(parsed) ? parsed : parsed.rows;
+  const secret = rows[0]?.secret;
   if (!secret) throw new Error('No hay secreto de tareas en la base local.');
   return secret;
 };
