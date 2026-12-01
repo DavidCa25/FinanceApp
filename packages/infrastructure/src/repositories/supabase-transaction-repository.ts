@@ -4,6 +4,7 @@ import type {
   DataError,
   NewTransaction,
   Transaction,
+  TransactionCapture,
   TransactionChanges,
   TransactionFilter,
   TransactionRepository,
@@ -39,10 +40,26 @@ interface TransactionRow {
   location_lat: number | null;
   location_lng: number | null;
   location_label: string | null;
+  card_last4: string | null;
+  original_amount_cents: number | null;
+  original_currency: string | null;
+  possible_duplicate_of: string | null;
 }
 
 const COLUMNS =
-  'id, created_by, paid_by, account_id, kind, amount_cents, occurred_at, merchant, category_id, note, status, split, visibility, source, location_lat, location_lng, location_label';
+  'id, created_by, paid_by, account_id, kind, amount_cents, occurred_at, merchant, category_id, note, status, split, visibility, source, location_lat, location_lng, location_label, card_last4, original_amount_cents, original_currency, possible_duplicate_of';
+
+const MANUAL_SOURCE = 'manual';
+
+/** Los movimientos capturados solos traen datos extra (tarjeta, moneda, ¿duplicado?). */
+const captureOf = (row: TransactionRow): TransactionCapture => ({
+  cardLast4: row.card_last4,
+  originalAmount:
+    row.original_amount_cents !== null && row.original_currency
+      ? { cents: Number(row.original_amount_cents), currency: row.original_currency }
+      : null,
+  possibleDuplicateOf: row.possible_duplicate_of,
+});
 
 const toCategoryId = (value: string | null): CategoryId | null =>
   value && isCategoryId(value) ? value : null;
@@ -70,6 +87,7 @@ const toTransaction = (row: TransactionRow): Transaction => ({
           ...(row.location_label ? { label: row.location_label } : {}),
         }
       : null,
+  ...(row.source === MANUAL_SOURCE ? {} : { capture: captureOf(row) }),
 });
 
 const changesToRow = (changes: TransactionChanges): Record<string, unknown> => {
@@ -158,6 +176,14 @@ export class SupabaseTransactionRepository implements TransactionRepository {
       .from('transactions')
       .update({ status, confirmed_at: status === 'confirmed' ? new Date().toISOString() : null })
       .in('id', [...ids]);
+    return error ? err(toDataError(error)) : ok(undefined);
+  }
+
+  async clearDuplicateFlag(id: string): Promise<Result<void, DataError>> {
+    const { error } = await this.context.client
+      .from('transactions')
+      .update({ possible_duplicate_of: null })
+      .eq('id', id);
     return error ? err(toDataError(error)) : ok(undefined);
   }
 }

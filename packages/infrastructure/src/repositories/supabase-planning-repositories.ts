@@ -26,7 +26,7 @@ import { type SupabaseContext, toDataError } from './supabase-context';
 
 // ------------------------------------------------------------------ Días de pago
 
-interface PayScheduleRow {
+export interface PayScheduleRow {
   id: string;
   user_id: string;
   frequency: PayFrequency;
@@ -37,31 +37,32 @@ interface PayScheduleRow {
   effective_to: string | null;
 }
 
+export const PAY_SCHEDULE_COLUMNS =
+  'id, user_id, frequency, days, anchor_date, non_working_day_policy, effective_from, effective_to';
+
+export const toMemberSchedule = (row: PayScheduleRow): MemberPaySchedule => ({
+  id: row.id,
+  userId: row.user_id,
+  record: {
+    frequency: row.frequency,
+    days: row.days,
+    anchorDate: row.anchor_date,
+    nonWorkingDayPolicy: row.non_working_day_policy,
+    effectiveFrom: row.effective_from,
+    effectiveTo: row.effective_to,
+  },
+});
+
 export class SupabasePayScheduleRepository implements PayScheduleRepository {
   constructor(private readonly context: SupabaseContext) {}
 
   async listHousehold(): Promise<Result<MemberPaySchedule[], DataError>> {
     const { data, error } = await this.context.client
       .from('pay_schedules')
-      .select(
-        'id, user_id, frequency, days, anchor_date, non_working_day_policy, effective_from, effective_to',
-      )
+      .select(PAY_SCHEDULE_COLUMNS)
       .order('effective_from');
     if (error) return err(toDataError(error));
-    return ok(
-      (data as PayScheduleRow[]).map((row) => ({
-        id: row.id,
-        userId: row.user_id,
-        record: {
-          frequency: row.frequency,
-          days: row.days,
-          anchorDate: row.anchor_date,
-          nonWorkingDayPolicy: row.non_working_day_policy,
-          effectiveFrom: row.effective_from,
-          effectiveTo: row.effective_to,
-        },
-      })),
-    );
+    return ok((data as PayScheduleRow[]).map(toMemberSchedule));
   }
 
   async replaceMine(
@@ -107,7 +108,7 @@ export class SupabasePayScheduleRepository implements PayScheduleRepository {
 
 // ------------------------------------------------------------------ Ingresos
 
-interface IncomeRow {
+export interface IncomeRow {
   id: string;
   user_id: string;
   name: string;
@@ -115,7 +116,9 @@ interface IncomeRow {
   kind: Income['kind'];
 }
 
-const toIncome = (row: IncomeRow): Income => ({
+export const INCOME_COLUMNS = 'id, user_id, name, amount_cents, kind';
+
+export const toIncome = (row: IncomeRow): Income => ({
   id: row.id,
   userId: row.user_id,
   name: row.name,
@@ -129,7 +132,7 @@ export class SupabaseIncomeRepository implements IncomeRepository {
   async listHousehold(): Promise<Result<Income[], DataError>> {
     const { data, error } = await this.context.client
       .from('incomes')
-      .select('id, user_id, name, amount_cents, kind')
+      .select(INCOME_COLUMNS)
       .order('created_at');
     if (error) return err(toDataError(error));
     return ok((data as IncomeRow[]).map(toIncome));
@@ -199,7 +202,7 @@ export class SupabaseBudgetRepository implements BudgetRepository {
 
 // ------------------------------------------------------------------ Metas
 
-interface GoalRow {
+export interface GoalRow {
   id: string;
   created_by: string;
   name: string;
@@ -211,10 +214,10 @@ interface GoalRow {
   goal_contributions: Array<{ amount_cents: number }>;
 }
 
-const GOAL_COLUMNS =
+export const GOAL_COLUMNS =
   'id, created_by, name, target_cents, due_date, scope, project, goal_milestones(id, label, amount_cents, due_date), goal_contributions(amount_cents)';
 
-const toGoal = (row: GoalRow): Goal => ({
+export const toGoal = (row: GoalRow): Goal => ({
   id: row.id,
   createdBy: row.created_by,
   name: row.name,

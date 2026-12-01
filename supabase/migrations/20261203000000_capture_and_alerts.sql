@@ -334,3 +334,44 @@ $$;
 revoke execute on function private.run_job(text) from public, anon, authenticated;
 
 select cron.schedule('nido-alerts', '*/15 * * * *', $$select private.run_job('alerts')$$);
+
+-- ---------------------------------------------------------------------------
+-- Llaves VAPID de Web Push: la función `api` las genera la primera vez y las guarda aquí.
+-- ---------------------------------------------------------------------------
+
+create table private.push_keys (
+  id boolean primary key default true check (id),
+  public_key text not null,
+  private_jwk jsonb not null,
+  created_at timestamptz not null default now()
+);
+revoke all on private.push_keys from public, authenticated, anon;
+
+create function public.get_or_init_push_keys(p_public_key text, p_private_jwk jsonb)
+returns table (public_key text, private_jwk jsonb)
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  -- Si dos llamadas compiten, gana la primera y ambas usan las mismas llaves.
+  insert into private.push_keys (public_key, private_jwk)
+    values (p_public_key, p_private_jwk)
+    on conflict (id) do nothing;
+  return query select k.public_key, k.private_jwk from private.push_keys k;
+end;
+$$;
+revoke execute on function public.get_or_init_push_keys(text, jsonb) from public, anon, authenticated;
+grant execute on function public.get_or_init_push_keys(text, jsonb) to service_role;
+
+create function public.get_push_public_key()
+returns text
+language sql
+security definer
+set search_path = ''
+stable
+as $$
+  select public_key from private.push_keys;
+$$;
+revoke execute on function public.get_push_public_key() from public, anon, authenticated;
+grant execute on function public.get_push_public_key() to service_role;
