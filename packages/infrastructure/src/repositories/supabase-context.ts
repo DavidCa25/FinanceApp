@@ -6,12 +6,15 @@ const PERMISSION_DENIED = '42501';
 const NO_ROWS = 'PGRST116';
 
 /** Traduce errores de Supabase/PostgREST al lenguaje de la aplicación. */
+/** Chrome dice «Failed to fetch»; Safari, «Load failed»; Firefox, «NetworkError». */
+const NETWORK_FAILURE = /fetch|load failed|networkerror|network request failed/i;
+
 export const toDataError = (error: PostgrestError | Error): DataError => {
   const code = 'code' in error ? error.code : undefined;
   if (code === PERMISSION_DENIED)
     return domainError('UNAUTHORIZED', 'No tienes permiso para esto.');
   if (code === NO_ROWS) return domainError('NOT_FOUND', 'No se encontró.');
-  if (error.message.toLowerCase().includes('fetch'))
+  if (NETWORK_FAILURE.test(error.message))
     return domainError('NETWORK', 'Sin conexión. Intenta de nuevo.');
   return domainError('UNKNOWN', error.message);
 };

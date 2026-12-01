@@ -18,6 +18,7 @@ export * from './patterns/payment-card';
 export * from './patterns/screen';
 export * from './patterns/screen-header';
 export * from './patterns/section';
+export * from './patterns/status-screen';
 export * from './primitives/icon';
 export * from './primitives/icon-paths';
 export * from './primitives/stack';

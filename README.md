@@ -204,6 +204,7 @@ Con la app gratuita **Scriptable**: Más › Consejero › Widget de pantalla de
 - **Foto del ticket:** en el detalle de un gasto. Se comprime (~150 KB) para cuidar el plan gratis.
 - **Sin internet:** la app abre sin señal y el registro rápido se guarda en el iPhone con su hora; se sube solo al volver la señal.
 - **Tarjetas con su diseño** (Tarjetas): cada cuenta se dibuja como tarjeta con los colores de su banco (BBVA, Banamex, Stori, Plata, RappiCard, Invex, PayPal, Nu…), con terminación y uso del límite. Para el diseño exacto, en la cuenta toca «Usar foto de mi tarjeta» y toma la foto del frente (tapa el número si viene completo al frente). La foto es privada del hogar.
+- **Pantallas de estado:** enlace roto (404) con «Ir al inicio»; error inesperado con «Intentar de nuevo» en lugar de pantalla en blanco; franja «Sin conexión» mientras no hay señal; «Sin conexión» o el error del servidor en cada pantalla que carga datos; si Google regresa con error (cancelaste, tardó demasiado, Google no activado), el login lo explica; y una página sin conexión si la app se abre sin señal por primera vez.
 - **Sus datos** (Ajustes): exportar movimientos a CSV y borrar la cuenta (si tu pareja sigue en el hogar, lo que registró se queda).
 
 > Las fotos de tickets y de tarjetas usan Supabase Storage. En la nube ya existe; en local solo si se levanta el servicio de Storage (`npx supabase start` sin excluirlo).

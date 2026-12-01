@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Nido · Sin conexión</title>
+    <style>
+      :root { --bg: #f6f4ef; --text: #14161a; --muted: #5d6470; --accent: #14161a; --on-accent: #ffffff; }
+      @media (prefers-color-scheme: dark) {
+        :root { --bg: #0f1115; --text: #f2f3f5; --muted: #9aa1ab; --accent: #f2f3f5; --on-accent: #0f1115; }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+        padding: 24px 16px; background: var(--bg); color: var(--text);
+        font-family: -apple-system, BlinkMacSystemFont, 'Inter', system-ui, sans-serif; text-align: center;
+      }
+      main { max-width: 360px; }
+      h1 { font-size: 26px; margin: 16px 0 8px; }
+      p { color: var(--muted); line-height: 1.5; margin: 0 0 24px; }
+      button {
+        width: 100%; padding: 14px; border: 0; border-radius: 999px; font-size: 16px; font-weight: 600;
+        background: var(--accent); color: var(--on-accent);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+        <path d="M3 3l18 18M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 5-2.7M14.5 10.4A10 10 0 0 1 19 13M2 9.5a15 15 0 0 1 4.5-2.8M10.5 5.1A15 15 0 0 1 22 9.5M12 20h.01" />
+      </svg>
+      <h1>Sin conexión</h1>
+      <p>Nido necesita internet la primera vez que se abre. Cuando vuelva la señal, la app quedará guardada y podrás registrar gastos aunque no tengas internet.</p>
+      <button type="button" onclick="location.reload()">Reintentar</button>
+    </main>
+    <script>window.addEventListener('online', () => location.reload());</script>
+  </body>
+</html>
