@@ -12,6 +12,7 @@ import {
   Surface,
   Text,
 } from '@nido/ui';
+import { TipCard, useTodayTip } from '@/features/advisor';
 import { useCurrentUser } from '@/features/auth';
 import { useAlerts } from '@/features/control';
 import { QueryState } from '@/shared/components/query-state';
@@ -26,6 +27,7 @@ export interface HomeNavigation {
   readonly onOpenIncomes: () => void;
   readonly onOpenBudget: () => void;
   readonly onOpenAlerts: () => void;
+  readonly onOpenAdvisor: () => void;
 }
 
 const firstName = (name: string) => name.split(' ')[0] ?? name;
@@ -34,6 +36,7 @@ export function HomeScreen(navigation: HomeNavigation) {
   const user = useCurrentUser();
   const summary = useHomeSummary();
   const alerts = useAlerts();
+  const tip = useTodayTip();
   const unreadAlerts = (alerts.data ?? []).filter((alert) => !alert.read).length;
   const data = summary.data;
 
@@ -61,6 +64,15 @@ export function HomeScreen(navigation: HomeNavigation) {
           variant="secondary"
           onPress={navigation.onOpenAlerts}
           fullWidth
+        />
+      ) : null}
+
+      {tip.data ? <TipCard tip={tip.data} compact /> : null}
+      {tip.data ? (
+        <Button
+          label={strings.home.openAdvisor}
+          variant="ghost"
+          onPress={navigation.onOpenAdvisor}
         />
       ) : null}
 

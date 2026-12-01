@@ -23,4 +23,13 @@ export const queryKeys = {
   alerts: ['control', 'alerts'] as const,
   ruleSettings: ['control', 'rule-settings'] as const,
   birthdays: ['control', 'birthdays'] as const,
+  couple: ['transactions', 'couple'] as const,
+  loans: ['couple', 'loans'] as const,
+  annual: ['planning', 'annual'] as const,
+  netWorth: ['wealth', 'net-worth'] as const,
+  reports: ['transactions', 'reports'] as const,
+  deductibles: ['transactions', 'deductibles'] as const,
+  moneyDates: ['wealth', 'money-dates'] as const,
+  advisor: ['transactions', 'advisor'] as const,
+  todayTip: ['advisor', 'today'] as const,
 };

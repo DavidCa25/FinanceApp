@@ -14,6 +14,7 @@ const navigation = {
   onOpenIncomes: jest.fn(),
   onOpenBudget: jest.fn(),
   onOpenAlerts: jest.fn(),
+  onOpenAdvisor: jest.fn(),
 };
 
 const seedPlaya = async (ports: TestPorts) => {

@@ -10,6 +10,7 @@ export * from './components/progress-bar';
 export * from './components/segmented-control';
 export * from './components/text-field';
 export * from './format/currency';
+export * from './patterns/bar-list';
 export * from './patterns/empty-state';
 export * from './patterns/list-row';
 export * from './patterns/numeric-keypad';

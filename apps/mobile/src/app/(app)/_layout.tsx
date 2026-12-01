@@ -23,6 +23,17 @@ const HOUSEHOLD_SCREENS = [
   'suscripciones',
   'cumpleanos',
   'calendario',
+  'consejero',
+  'biblioteca',
+  'widget',
+  'saldos',
+  'prestamos',
+  'gastos-anuales',
+  'aguinaldo',
+  'patrimonio',
+  'reportes',
+  'deducibles',
+  'cita',
 ] as const;
 
 /**

@@ -38,6 +38,12 @@ export const strings = {
     limit: 'Límite de crédito',
     statementDay: 'Día de corte',
     paymentDueDay: 'Día límite de pago',
+    rate: 'Tasa de interés anual (%)',
+    rateHint:
+      'Viene en tu estado de cuenta (CAT o tasa anual). Ordena tus deudas para pagar menos intereses.',
+    balance: 'Saldo actual',
+    balanceHint:
+      'Actualízalo de vez en cuando: cuenta para tu fondo de emergencia y tu patrimonio.',
     visibility: 'Quién la ve',
     save: 'Guardar',
     archive: 'Archivar cuenta',
