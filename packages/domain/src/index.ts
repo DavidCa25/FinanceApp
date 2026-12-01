@@ -5,6 +5,8 @@ export * from './calendar/calendar-date';
 export * from './capture/bank-templates';
 export * from './capture/dedupe';
 export * from './capture/generic-templates';
+export * from './capture/learn-template';
+export * from './capture/listing-parser';
 export * from './capture/message-template';
 export * from './capture/text-similarity';
 export * from './cards/statement-cycle';

@@ -98,3 +98,25 @@ export const monthlyRecurringCost = (charges: readonly RecurringCharge[]): Money
       ),
     Money.zero(),
   );
+
+/** Tipo de suscripción, para avisar cuando hay demasiadas del mismo. */
+export type SubscriptionKind = 'streaming' | 'music' | 'software' | 'gym' | 'telecom' | 'other';
+
+const SUBSCRIPTION_KINDS: ReadonlyArray<{ kind: SubscriptionKind; pattern: RegExp }> = [
+  { kind: 'music', pattern: /spotify|apple\s*music|deezer|youtube\s*music|tidal/i },
+  {
+    kind: 'streaming',
+    pattern:
+      /netflix|disney|max\b|hbo|prime\s*video|paramount|vix|crunchyroll|apple\s*tv|star\s*\+|claro\s*video|youtube\s*premium/i,
+  },
+  {
+    kind: 'software',
+    pattern:
+      /icloud|google\s*(?:one|cloud|storage)|microsoft|office|adobe|canva|chatgpt|openai|claude|anthropic|notion|dropbox/i,
+  },
+  { kind: 'gym', pattern: /smart\s*fit|sport\s*city|gym|gimnasio|anytime|energy\s*fitness/i },
+  { kind: 'telecom', pattern: /telcel|at&t|movistar|izzi|totalplay|telmex|megacable|bait/i },
+];
+
+export const subscriptionKind = (merchant: string): SubscriptionKind =>
+  SUBSCRIPTION_KINDS.find((entry) => entry.pattern.test(merchant))?.kind ?? 'other';

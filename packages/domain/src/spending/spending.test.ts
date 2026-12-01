@@ -6,7 +6,7 @@ import {
   monthlyInstallmentCommitment,
   simulateInstallment,
 } from './installments';
-import { detectRecurringCharges, monthlyRecurringCost } from './recurring';
+import { detectRecurringCharges, monthlyRecurringCost, subscriptionKind } from './recurring';
 import { summarizeSmallSpend } from './small-spend';
 
 const pesos = (value: number) => {
@@ -88,5 +88,14 @@ describe('meses sin intereses', () => {
     const finished = { ...tv, id: 'old', firstPayment: date('2025-01-01') };
     expect(monthlyInstallmentCommitment([tv, finished], date('2026-11-30')).cents).toBe(100_000);
     expect(simulateInstallment([tv], pesos(6_000), 6, date('2026-11-30')).cents).toBe(200_000);
+  });
+});
+
+describe('subscriptionKind', () => {
+  it('agrupa por tipo', () => {
+    expect(subscriptionKind('NETFLIX.COM')).toBe('streaming');
+    expect(subscriptionKind('Spotify P0A1B2')).toBe('music');
+    expect(subscriptionKind('PAYU *GOOGLE CLOUD')).toBe('software');
+    expect(subscriptionKind('Panadería')).toBe('other');
   });
 });

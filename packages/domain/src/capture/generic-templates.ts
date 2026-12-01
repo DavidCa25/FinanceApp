@@ -6,6 +6,10 @@ const LAST4 = String.raw`(?:terminaci[oó]n|terminada en|termina en|term\.?|tarj
 const MERCHANT = String.raw`\b(?:en|a|comercio:?)\s+(?<merchant>[^$]+?)(?=\s+(?:con|por|el|de tu|tarjeta|cuenta|aprobad|autorizad|realizad)\b|[.,]|$)`;
 
 /** Dato opcional en cualquier parte del resto del texto (se captura si existe). */
+/** Palabras con las que los bancos en México anuncian un gasto. */
+const PURCHASE_WORDS = String.raw`compra|cargo|consumo|pago|retiro|cobro|domiciliaci[oó]n|usaste tu tarjeta|transacci[oó]n|disposici[oó]n|autoriza(?:mos|da|do)|aprobad[ao]|realizaste|se realiz[oó]`;
+const PURCHASE = new RegExp(PURCHASE_WORDS, 'i');
+
 const optional = (pattern: string): string => `(?=(?:.*?${pattern})?)`;
 
 /**
@@ -37,7 +41,7 @@ export const GENERIC_MESSAGE_TEMPLATES: readonly MessageTemplate[] = [
     id: 'generic-merchant-after-amount',
     bankId: null,
     channels: CAPTURE_CHANNELS,
-    detect: /compra|cargo|pago|consumo|retiro/i,
+    detect: PURCHASE,
     extract: new RegExp(`(?:por|de)\\s+${AMOUNT}.*?${MERCHANT}(?:.*?${LAST4})?`, 'i'),
     kind: 'charge',
   },
@@ -45,7 +49,7 @@ export const GENERIC_MESSAGE_TEMPLATES: readonly MessageTemplate[] = [
     id: 'generic-merchant-before-amount',
     bankId: null,
     channels: CAPTURE_CHANNELS,
-    detect: /compra|cargo|pago|consumo/i,
+    detect: PURCHASE,
     extract: new RegExp(
       `(?:${LAST4}.*?)?\\b(?:en|a)\\s+(?<merchant>[^$]+?)\\s+(?:por|de)\\s+${AMOUNT}`,
       'i',
@@ -56,7 +60,7 @@ export const GENERIC_MESSAGE_TEMPLATES: readonly MessageTemplate[] = [
     id: 'generic-amount-only',
     bankId: null,
     channels: CAPTURE_CHANNELS,
-    detect: /compra|cargo|consumo/i,
+    detect: PURCHASE,
     extract: new RegExp(`\\$\\s?(?<amount>[0-9][0-9.,]*)(?:.*?${LAST4})?`, 'i'),
     kind: 'charge',
   },
