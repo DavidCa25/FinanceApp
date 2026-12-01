@@ -17,6 +17,23 @@ import type {
   UnrecognizedEvent,
 } from '../capture/capture';
 import type {
+  AlertItem,
+  AlertRepository,
+  CalendarLinkRepository,
+  InstallmentInput,
+  InstallmentRecord,
+  InstallmentRepository,
+  Person,
+  PersonInput,
+  PersonRepository,
+  PushSubscriptionInput,
+  PushSubscriptionRepository,
+  RuleSettings,
+  RuleSettingsRepository,
+  SubscriptionDecision,
+  SubscriptionDecisionRepository,
+} from '../control/control';
+import type {
   Household,
   HouseholdError,
   HouseholdInvite,
@@ -412,3 +429,113 @@ export const pesos = (amount: number): Money => {
   if (!result.ok) throw new Error(result.error.message);
   return result.value;
 };
+
+export class InMemoryInstallmentRepository implements InstallmentRepository {
+  readonly items: InstallmentRecord[] = [];
+
+  async list(): Promise<Result<InstallmentRecord[], DataError>> {
+    return ok([...this.items]);
+  }
+
+  async create(input: InstallmentInput): Promise<Result<InstallmentRecord, DataError>> {
+    const record = { ...input, id: nextId('msi') };
+    this.items.push(record);
+    return ok(record);
+  }
+
+  async remove(id: string): Promise<Result<void, DataError>> {
+    const index = this.items.findIndex((item) => item.id === id);
+    if (index >= 0) this.items.splice(index, 1);
+    return ok(undefined);
+  }
+}
+
+export class InMemorySubscriptionDecisionRepository implements SubscriptionDecisionRepository {
+  readonly decisions = new Map<string, SubscriptionDecision>();
+
+  async list(): Promise<Result<ReadonlyMap<string, SubscriptionDecision>, DataError>> {
+    return ok(new Map(this.decisions));
+  }
+
+  async decide(
+    merchantKey: string,
+    decision: SubscriptionDecision,
+  ): Promise<Result<void, DataError>> {
+    this.decisions.set(merchantKey, decision);
+    return ok(undefined);
+  }
+}
+
+export class InMemoryAlertRepository implements AlertRepository {
+  readonly items: AlertItem[] = [];
+
+  async list(): Promise<Result<AlertItem[], DataError>> {
+    return ok([...this.items]);
+  }
+
+  async markRead(ids: readonly string[]): Promise<Result<void, DataError>> {
+    for (const [index, item] of this.items.entries()) {
+      if (ids.includes(item.id)) this.items[index] = { ...item, read: true };
+    }
+    return ok(undefined);
+  }
+}
+
+export class InMemoryRuleSettingsRepository implements RuleSettingsRepository {
+  settings: RuleSettings | null = null;
+
+  async get(): Promise<Result<RuleSettings | null, DataError>> {
+    return ok(this.settings);
+  }
+
+  async save(settings: RuleSettings): Promise<Result<void, DataError>> {
+    this.settings = settings;
+    return ok(undefined);
+  }
+}
+
+export class InMemoryPushSubscriptionRepository implements PushSubscriptionRepository {
+  readonly items: PushSubscriptionInput[] = [];
+
+  async save(subscription: PushSubscriptionInput): Promise<Result<void, DataError>> {
+    this.items.push(subscription);
+    return ok(undefined);
+  }
+
+  async remove(endpoint: string): Promise<Result<void, DataError>> {
+    const index = this.items.findIndex((item) => item.endpoint === endpoint);
+    if (index >= 0) this.items.splice(index, 1);
+    return ok(undefined);
+  }
+}
+
+export class InMemoryPersonRepository implements PersonRepository {
+  readonly items: Person[] = [];
+
+  async list(): Promise<Result<Person[], DataError>> {
+    return ok([...this.items]);
+  }
+
+  async save(input: PersonInput, id?: string): Promise<Result<Person, DataError>> {
+    const person = { ...input, id: id ?? nextId('person') };
+    const index = this.items.findIndex((item) => item.id === person.id);
+    if (index >= 0) this.items[index] = person;
+    else this.items.push(person);
+    return ok(person);
+  }
+
+  async remove(id: string): Promise<Result<void, DataError>> {
+    const index = this.items.findIndex((item) => item.id === id);
+    if (index >= 0) this.items.splice(index, 1);
+    return ok(undefined);
+  }
+}
+
+export class InMemoryCalendarLinkRepository implements CalendarLinkRepository {
+  created = 0;
+
+  async createToken(): Promise<Result<string, DataError>> {
+    this.created += 1;
+    return ok(`cal_${String(this.created).padStart(48, '0')}`);
+  }
+}

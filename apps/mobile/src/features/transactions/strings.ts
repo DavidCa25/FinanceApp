@@ -50,6 +50,16 @@ export const strings = {
     emptyTitle: 'Todo al día',
     emptyBody: 'Lo que llegue de Apple Pay y tus bancos aparecerá aquí para que solo lo confirmes.',
     uncategorized: 'Sin categoría',
+    refund: 'Devolución',
+    toTeach: 'Avisos por enseñar',
+    toTeachHint:
+      'No entendimos estos avisos. Enséñanos su formato una vez y los siguientes llegarán solos.',
+    possibleDuplicate: '¿Duplicado?',
+    duplicateQuestion: 'Se parece a otro movimiento. ¿Es el mismo cargo?',
+    sameCharge: 'Es el mismo',
+    differentCharge: 'Son distintos',
+    foreign: (amount: string) => `${amount} · confirma el monto en pesos`,
+    confirmInPesos: 'Poner monto en pesos',
   },
   movements: {
     title: 'Movimientos',

@@ -2,12 +2,20 @@ import type { AuthGateway, AuthSession } from '@nido/application';
 import {
   FixedClock,
   InMemoryAccountRepository,
+  InMemoryAlertRepository,
   InMemoryBudgetRepository,
+  InMemoryCalendarLinkRepository,
+  InMemoryCaptureRepository,
   InMemoryGoalRepository,
   InMemoryHouseholdRepository,
   InMemoryIncomeRepository,
   InMemoryIngestTokenRepository,
+  InMemoryInstallmentRepository,
   InMemoryPayScheduleRepository,
+  InMemoryPersonRepository,
+  InMemoryPushSubscriptionRepository,
+  InMemoryRuleSettingsRepository,
+  InMemorySubscriptionDecisionRepository,
   InMemoryTransactionRepository,
   StaticCategoryRepository,
 } from '@nido/application/testing';
@@ -44,6 +52,14 @@ export const createTestPorts = (today = '2026-12-06T12:00:00') => ({
   budget: new InMemoryBudgetRepository(),
   goals: new InMemoryGoalRepository(),
   ingestTokens: new InMemoryIngestTokenRepository(),
+  capture: new InMemoryCaptureRepository(),
+  installments: new InMemoryInstallmentRepository(),
+  subscriptionDecisions: new InMemorySubscriptionDecisionRepository(),
+  alerts: new InMemoryAlertRepository(),
+  ruleSettings: new InMemoryRuleSettingsRepository(),
+  pushSubscriptions: new InMemoryPushSubscriptionRepository(),
+  people: new InMemoryPersonRepository(),
+  calendarLinks: new InMemoryCalendarLinkRepository(),
   clock: new FixedClock(today),
 });
 
@@ -54,9 +70,10 @@ export const createTestContainer = (ports: TestPorts): AppContainer => ({
     supabaseUrl: 'http://supabase.test',
     supabasePublishableKey: 'test',
     siteUrl: 'http://nido.test',
+    apiUrl: 'http://supabase.test/functions/v1/api',
     applePayEndpoint: 'http://supabase.test/functions/v1/api/ingest/apple-pay',
   },
-  ...buildUseCases(ports),
+  ...buildUseCases(ports, 'http://supabase.test/functions/v1/api/calendar'),
 });
 
 /** Renderiza una pantalla con tema, caché nueva y casos de uso en memoria. */

@@ -24,8 +24,12 @@ import {
 } from '@nido/domain';
 import type { DataError } from '../shared/errors';
 import type { TransactionSource } from '../transactions/transaction';
-import type { IngestError, TokenOwner } from './ingest-apple-pay';
-import { authenticateIngestToken, type IngestTokenPorts } from './ingest-auth';
+import {
+  authenticateIngestToken,
+  type IngestError,
+  type IngestTokenPorts,
+  type TokenOwner,
+} from './ingest-auth';
 
 /** Canales que llegan como texto (todo menos Apple Pay, que trae datos estructurados). */
 export type TextChannel = CaptureChannel | 'statement' | 'receipt';

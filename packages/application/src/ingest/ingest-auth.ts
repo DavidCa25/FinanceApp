@@ -1,7 +1,16 @@
-import { domainError, err, ok, type Result } from '@nido/domain';
+import { type DomainError, domainError, err, ok, type Result } from '@nido/domain';
 import type { Clock } from '../shared/clock';
 import type { DataError } from '../shared/errors';
-import type { IngestError, TokenOwner } from './ingest-apple-pay';
+
+/** Dueño de un token de atajo: quién manda y a qué hogar. */
+export interface TokenOwner {
+  readonly tokenId: string;
+  readonly userId: string;
+  readonly householdId: string;
+}
+
+export type IngestErrorCode = 'INVALID_TOKEN' | 'INVALID_PAYLOAD';
+export type IngestError = DomainError<IngestErrorCode> | DataError;
 
 /** Lo necesario para validar el token de un atajo. */
 export interface IngestTokenPorts {

@@ -15,4 +15,12 @@ export const queryKeys = {
   goals: ['planning', 'goals'] as const,
   goal: (id: string) => ['planning', 'goals', id] as const,
   shortcuts: ['shortcuts'] as const,
+  unrecognized: ['transactions', 'unrecognized'] as const,
+  templates: ['capture', 'templates'] as const,
+  control: ['control'] as const,
+  installments: ['control', 'installments'] as const,
+  subscriptions: ['transactions', 'subscriptions'] as const,
+  alerts: ['control', 'alerts'] as const,
+  ruleSettings: ['control', 'rule-settings'] as const,
+  birthdays: ['control', 'birthdays'] as const,
 };

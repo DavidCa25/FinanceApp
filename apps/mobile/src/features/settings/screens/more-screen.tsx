@@ -6,10 +6,16 @@ export type MoreDestination =
   | 'accounts'
   | 'movements'
   | 'incomes'
+  | 'installments'
+  | 'subscriptions'
   | 'budget'
   | 'goals'
+  | 'birthdays'
+  | 'alerts'
+  | 'rules'
   | 'partner'
-  | 'shortcuts'
+  | 'sources'
+  | 'calendar'
   | 'settings';
 
 const groups: ReadonlyArray<{
@@ -22,6 +28,8 @@ const groups: ReadonlyArray<{
       { to: 'accounts', label: strings.more.accounts, icon: 'card' },
       { to: 'movements', label: strings.more.movements, icon: 'inbox' },
       { to: 'incomes', label: strings.more.incomes, icon: 'income' },
+      { to: 'installments', label: strings.more.installments, icon: 'card' },
+      { to: 'subscriptions', label: strings.more.subscriptions, icon: 'wallet' },
     ],
   },
   {
@@ -29,13 +37,22 @@ const groups: ReadonlyArray<{
     items: [
       { to: 'budget', label: strings.more.budget, icon: 'pie' },
       { to: 'goals', label: strings.more.goals, icon: 'goal' },
+      { to: 'birthdays', label: strings.more.birthdays, icon: 'gift' },
+    ],
+  },
+  {
+    title: strings.more.alertsGroup,
+    items: [
+      { to: 'alerts', label: strings.more.alerts, icon: 'bell' },
+      { to: 'rules', label: strings.more.rules, icon: 'settings' },
     ],
   },
   {
     title: strings.more.household,
     items: [
       { to: 'partner', label: strings.more.partner, icon: 'couple' },
-      { to: 'shortcuts', label: strings.more.shortcuts, icon: 'bolt' },
+      { to: 'sources', label: strings.more.sources, icon: 'bolt' },
+      { to: 'calendar', label: strings.more.calendar, icon: 'calendar' },
       { to: 'settings', label: strings.more.settings, icon: 'settings' },
     ],
   },

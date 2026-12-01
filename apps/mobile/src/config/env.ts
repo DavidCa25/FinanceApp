@@ -6,6 +6,8 @@ export interface AppConfig {
   readonly supabaseUrl: string;
   readonly supabasePublishableKey: string;
   readonly siteUrl: string;
+  /** Base de la API (Edge Function `api`): atajos, llave de push y calendario. */
+  readonly apiUrl: string;
   /** URL a la que el Atajo de Apple Pay manda cada pago. */
   readonly applePayEndpoint: string;
 }
@@ -21,6 +23,8 @@ const required = (name: string, value: string | undefined): string => {
 
 export const loadAppConfig = (): AppConfig => {
   const supabaseUrl = required('EXPO_PUBLIC_SUPABASE_URL', process.env.EXPO_PUBLIC_SUPABASE_URL);
+  // Opcional: en pruebas E2E la API corre aparte; en producción es la Edge Function.
+  const apiUrl = process.env.EXPO_PUBLIC_API_URL || `${supabaseUrl}/functions/v1/api`;
   return {
     supabaseUrl,
     supabasePublishableKey: required(
@@ -28,6 +32,7 @@ export const loadAppConfig = (): AppConfig => {
       process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
     ),
     siteUrl: required('EXPO_PUBLIC_SITE_URL', process.env.EXPO_PUBLIC_SITE_URL),
-    applePayEndpoint: `${supabaseUrl}/functions/v1/api/ingest/apple-pay`,
+    apiUrl,
+    applePayEndpoint: `${apiUrl}/ingest/apple-pay`,
   };
 };
