@@ -50,7 +50,8 @@ test('David crea el hogar e invita a su pareja con un código', async () => {
 
   await goToMore(davidPage, 'Pareja');
   await davidPage.getByRole('button', { name: 'Generar código' }).click();
-  const code = (await davidPage.getByLabel(/^Código /).textContent())?.trim() ?? '';
+  const code =
+    (await davidPage.getByLabel(/^Código [A-Z0-9]( [A-Z0-9]){5}$/).textContent())?.trim() ?? '';
   expect(code).toMatch(/^[A-HJ-NP-Z2-9]{6}$/);
 
   await parejaPage.getByLabel('Código de 6 caracteres').fill(code.toLowerCase());

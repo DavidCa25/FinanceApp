@@ -14,6 +14,7 @@ const HOUSEHOLD_ERRORS: readonly HouseholdErrorCode[] = [
   'ALREADY_IN_HOUSEHOLD',
   'INVALID_INVITE',
   'HOUSEHOLD_FULL',
+  'HOUSEHOLD_NOT_EMPTY',
   'NOT_IN_HOUSEHOLD',
 ];
 
@@ -21,6 +22,8 @@ const HOUSEHOLD_MESSAGES: Record<HouseholdErrorCode, string> = {
   ALREADY_IN_HOUSEHOLD: 'Ya perteneces a un hogar.',
   INVALID_INVITE: 'El código no existe, ya se usó o venció.',
   HOUSEHOLD_FULL: 'Este hogar ya tiene a sus dos integrantes.',
+  HOUSEHOLD_NOT_EMPTY:
+    'Tu hogar ya tiene a tu pareja; solo quien está sola o solo en su hogar puede mudarse.',
   NOT_IN_HOUSEHOLD: 'Primero crea tu hogar.',
 };
 
@@ -110,6 +113,13 @@ export class SupabaseHouseholdRepository implements HouseholdRepository {
 
   async join(code: string): Promise<Result<string, HouseholdError>> {
     const { data, error } = await this.context.client.rpc('join_household', { p_code: code });
+    if (error) return err(toHouseholdError(error));
+    this.context.forgetHousehold();
+    return ok(data as string);
+  }
+
+  async moveToHousehold(code: string): Promise<Result<string, HouseholdError>> {
+    const { data, error } = await this.context.client.rpc('move_to_household', { p_code: code });
     if (error) return err(toHouseholdError(error));
     this.context.forgetHousehold();
     return ok(data as string);

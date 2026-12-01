@@ -15,6 +15,7 @@ import {
 import { useState } from 'react';
 import { Share } from 'react-native';
 import { errorMessage } from '@/shared/data/result-query';
+import { MoveToPartnerHousehold } from '../components/move-to-partner-household';
 import { useCreateInvite, useHousehold, useRenameHousehold } from '../hooks/use-household';
 import { strings } from '../strings';
 
@@ -55,6 +56,7 @@ export function PartnerScreen({ onBack }: { readonly onBack: () => void }) {
   const invite = useCreateInvite();
   const members = household.data?.members ?? [];
   const isComplete = members.length >= MAX_HOUSEHOLD_MEMBERS;
+  const isAlone = members.length === 1;
   const code = invite.data?.code;
 
   return (
@@ -122,6 +124,7 @@ export function PartnerScreen({ onBack }: { readonly onBack: () => void }) {
       {invite.error ? (
         <EmptyState icon="close" tone="danger" title={errorMessage(invite.error)} />
       ) : null}
+      {isAlone ? <MoveToPartnerHousehold /> : null}
     </Screen>
   );
 }

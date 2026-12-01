@@ -94,6 +94,63 @@ describe.skipIf(!url)('repositorios de Supabase (dos personas)', () => {
     ]);
   });
 
+  it('hogares separados: uno se muda al de su pareja con sus datos', async () => {
+    const ana = await signIn('Ana');
+    const beto = await signIn('Beto');
+    const anaHouseholds = new SupabaseHouseholdRepository(ana);
+    const betoHouseholds = new SupabaseHouseholdRepository(beto);
+    unwrap(await anaHouseholds.create('Casa de Ana'));
+    unwrap(await betoHouseholds.create('Casa de Beto'));
+
+    const betoTransactions = new SupabaseTransactionRepository(beto);
+    const base = {
+      kind: 'expense' as const,
+      occurredAt: new Date(),
+      categoryId: 'food' as const,
+      accountId: null,
+      note: null,
+      split: 'equal' as const,
+      source: 'manual' as const,
+      status: 'confirmed' as const,
+    };
+    unwrap(
+      await betoTransactions.create({
+        ...base,
+        amount: pesos(320),
+        merchant: 'Tacos',
+        visibility: 'shared',
+      }),
+    );
+    unwrap(
+      await betoTransactions.create({
+        ...base,
+        amount: pesos(900),
+        merchant: 'Sorpresa para Ana',
+        visibility: 'private',
+      }),
+    );
+
+    const invalid = await betoHouseholds.moveToHousehold('ZZZZZZ');
+    expect(!invalid.ok && invalid.error.code).toBe('INVALID_INVITE');
+    const invite = unwrap(await anaHouseholds.createInvite());
+    const lateInvite = unwrap(await anaHouseholds.createInvite());
+    const householdId = unwrap(await betoHouseholds.moveToHousehold(invite.code));
+    expect(unwrap(await betoHouseholds.findMine())?.id).toBe(householdId);
+
+    const seenByAna = unwrap(await new SupabaseTransactionRepository(ana).list({}));
+    expect(seenByAna.map((t) => t.merchant)).toEqual(['Tacos']);
+    expect(unwrap(await betoTransactions.list({}))).toHaveLength(2);
+    expect(unwrap(await anaHouseholds.findMine())?.members).toHaveLength(2);
+
+    const carla = new SupabaseHouseholdRepository(await signIn('Carla'));
+    unwrap(await carla.create('Casa de Carla'));
+    const full = await carla.moveToHousehold(lateInvite.code);
+    expect(!full.ok && full.error.code).toBe('HOUSEHOLD_FULL');
+    const notEmpty = await anaHouseholds.moveToHousehold(unwrap(await carla.createInvite()).code);
+    expect(!notEmpty.ok && notEmpty.error.code).toBe('HOUSEHOLD_NOT_EMPTY');
+    expect(!notEmpty.ok && notEmpty.error.message).toMatch(/ya tiene a tu pareja/);
+  });
+
   it('cuentas y movimientos: lo privado no se comparte', async () => {
     const account = unwrap(
       await new SupabaseAccountRepository(david).create({

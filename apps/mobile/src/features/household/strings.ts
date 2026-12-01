@@ -27,4 +27,14 @@ export const strings = {
     saveName: 'Guardar nombre',
     cancel: 'Cancelar',
   },
+  move: {
+    title: '¿Tu pareja ya tiene su propio hogar en Nido?',
+    body: 'Pídele que genere un código en su pantalla Pareja y únete a su hogar con todo lo que ya registraste.',
+    codeLabel: 'Código de tu pareja',
+    codePlaceholder: 'Ej. 7K4QN2',
+    action: 'Unirme al hogar de mi pareja',
+    question:
+      'Tus cuentas, movimientos, metas y demás datos se llevan al hogar de tu pareja; lo privado sigue privado. Tu hogar actual desaparece. ¿Continuar?',
+    confirm: 'Sí, unirme',
+  },
 } as const;

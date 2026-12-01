@@ -52,11 +52,12 @@ import type {
   SettlementRecord,
   SettlementRepository,
 } from '../couple/couple';
-import type {
-  Household,
-  HouseholdError,
-  HouseholdInvite,
-  HouseholdRepository,
+import {
+  type Household,
+  type HouseholdError,
+  type HouseholdInvite,
+  type HouseholdRepository,
+  MAX_HOUSEHOLD_MEMBERS,
 } from '../household/household';
 import type { IngestToken, IngestTokenRepository } from '../ingest/ingest-token';
 import type {
@@ -501,6 +502,8 @@ export class InMemoryAccountRepository implements AccountRepository {
 export class InMemoryHouseholdRepository implements HouseholdRepository {
   household: Household | null = null;
   readonly invites = new Map<string, string>();
+  /** Códigos que generó la pareja en su propio hogar. */
+  readonly partnerInvites = new Map<string, Household>();
 
   constructor(private readonly user = { id: 'user-1', name: 'David' }) {}
 
@@ -536,6 +539,24 @@ export class InMemoryHouseholdRepository implements HouseholdRepository {
     const householdId = this.invites.get(code);
     if (!householdId) return err(domainError('INVALID_INVITE', 'Código inválido.'));
     return ok(householdId);
+  }
+
+  async moveToHousehold(code: string): Promise<Result<string, HouseholdError>> {
+    const target = this.partnerInvites.get(code);
+    if (!target) return err(domainError('INVALID_INVITE', 'Código inválido.'));
+    if (target.id === this.household?.id) {
+      return err(domainError('ALREADY_IN_HOUSEHOLD', 'Ya perteneces a ese hogar.'));
+    }
+    if ((this.household?.members.length ?? 0) > 1) {
+      return err(domainError('HOUSEHOLD_NOT_EMPTY', 'Tu hogar ya tiene a tu pareja.'));
+    }
+    if (target.members.length >= MAX_HOUSEHOLD_MEMBERS) {
+      return err(domainError('HOUSEHOLD_FULL', 'Ese hogar ya está completo.'));
+    }
+    const me = { userId: this.user.id, displayName: this.user.name, role: 'member' as const };
+    this.household = { ...target, members: [...target.members, me] };
+    this.partnerInvites.delete(code);
+    return ok(target.id);
   }
 }
 

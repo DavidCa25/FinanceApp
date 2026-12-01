@@ -217,6 +217,16 @@ Con la app gratuita **Scriptable**: Más › Consejero › Widget de pantalla de
 - **Patrimonio e inversiones:** lo que tienen menos lo que deben; foto mensual automática. Registra el saldo de tus cuentas y la tasa de tus tarjetas en Tarjetas y cuentas.
 - **Reportes**, **deducibles** (se marcan en el detalle de un gasto) y **cita de dinero** mensual con sus acuerdos.
 
+### Si cada quien ya creó su propio hogar
+
+No hace falta borrar nada. Quien se va a mudar debe estar sola o solo en su hogar:
+
+1. Tu pareja abre **Pareja** y toca «Generar código» (vence en 24 horas y sirve una vez).
+2. Tú abres **Pareja**, escribes el código en «¿Tu pareja ya tiene su propio hogar en Nido?» y tocas «Unirme al hogar de mi pareja», y confirmas.
+3. Todo lo tuyo (cuentas, movimientos, metas, MSI, cumpleaños, préstamos, inversiones, proyectos, categorías, claves de atajos…) pasa al hogar de tu pareja; **lo privado sigue privado**. Tu hogar anterior desaparece.
+
+Si los dos tienen algo con la misma llave, manda lo del hogar al que te unes: presupuesto por concepto, categorías aprendidas, reglas de avisos y decisiones de suscripciones. Las categorías propias con el mismo nombre se fusionan, el patrimonio de cada mes se suma y las fotos de tickets y tarjetas se siguen viendo sin volver a subirlas.
+
 ## Etapa de cierre
 
 - **Transferencias:** pagar la tarjeta desde débito, retirar del cajero o mover al ahorro no cuentan como gasto. En el registro rápido elige «Transferencia» (de una cuenta a otra). Los avisos de «Recibimos tu pago…» y «Retiro en cajero…» se reconocen solos.

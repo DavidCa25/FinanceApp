@@ -27,6 +27,16 @@ export const useHouseholdSetup = () => {
   return { create, join };
 };
 
+/** Unirse al hogar de la pareja llevando sus datos: después cambia todo, así que se recarga todo. */
+export const useMoveToPartnerHousehold = () => {
+  const { household } = useContainer();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (code: string) => unwrap(household.moveToPartner.execute(code)),
+    onSuccess: () => queryClient.invalidateQueries(),
+  });
+};
+
 /** Cambiar el nombre del hogar. */
 export const useRenameHousehold = () => {
   const { household } = useContainer();

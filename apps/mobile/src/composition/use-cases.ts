@@ -82,6 +82,7 @@ import {
   type LoanRepository,
   MarkAlertsRead,
   type MoneyDateRepository,
+  MoveToPartnerHousehold,
   type NetWorthHistoryRepository,
   ObserveSession,
   type OfflineQueue,
@@ -238,6 +239,7 @@ export const buildUseCases = (ports: AppPorts, calendarBaseUrl: string) => {
       rename: new RenameHousehold(households),
       createInvite: new CreateHouseholdInvite(households),
       join: new JoinHousehold(households),
+      moveToPartner: new MoveToPartnerHousehold(households),
     },
     accounts: {
       overview: new GetAccountsOverview(accounts, transactions, clock),
