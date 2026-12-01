@@ -124,6 +124,31 @@ Todo se conecta con la app **Atajos** del iPhone, sin Mac y sin costo. En Nido: 
 
 Todas usan el encabezado `Authorization: Bearer <tu clave>`.
 
+### Apple Pay, paso a paso (iOS 26)
+
+1. **Clave y URL:** en Nido › Fuentes y atajos crea la clave y cópiala a Notas junto con la URL. La clave solo se muestra una vez.
+2. **Automatización, no atajo:** abre Atajos › **Automatización** › + › **Transacción**. Elige tus tarjetas (pueden ser varias), marca **Ejecutar de inmediato** y toca **Siguiente**.
+3. **Si sale «¿Qué quieres que haga tu atajo?»:** es Apple Intelligence. No escribas nada y toca **Editar**. Otra opción es pegar el texto que trae la guía de la app y luego cambiar `TU_CLAVE` por tu clave.
+4. **Ubicación:** agrega **Obtener ubicación actual**.
+5. **Envío a Nido:** agrega **Obtener contenido de URL** con la URL, método **POST**, el encabezado `Authorization` = `Bearer nido_…` y un cuerpo **JSON** con estos campos:
+
+   | Campo           | De dónde sale                                                           |
+   | --------------- | ----------------------------------------------------------------------- |
+   | `amount`        | Entrada de atajo › Tipo **Transacción** › **Cantidad**                  |
+   | `merchant`      | Entrada de atajo › Tipo **Transacción** › **Comercio**                  |
+   | `card`          | Entrada de atajo › Tipo **Transacción** › **Tarjeta o pase** (opcional) |
+   | `latitude`      | Ubicación actual › **Latitud**                                          |
+   | `longitude`     | Ubicación actual › **Longitud**                                         |
+   | `locationLabel` | Ubicación actual › **Ciudad**                                           |
+
+6. **Prueba:** paga algo pequeño. Si pide permiso de ubicación, elige «Permitir al usar la app»; si el pago llega sin lugar, cámbialo a «Siempre».
+
+Tropiezos conocidos:
+
+- **«Todos los atajos» y «No hay atajos»:** estás en la lista de atajos normales. Regresa y entra a Automatización.
+- **Solo ves Tamaño, Extensión, Nombre…:** cambia **Tipo** de «Texto» a «Transacción» o «Ubicación».
+- **Llega sin ubicación:** la clave debe ser exactamente `longitude`, con «e» al final.
+
 **El sistema aprende solo.** Si llega un aviso con un formato que no conocemos, aparece en la Bandeja en «Avisos por enseñar». Tocas el monto y el comercio una vez y Nido aprende ese formato para todo el hogar: los avisos parecidos que esperaban pasan a la bandeja y los siguientes llegan solos. Lo mismo con las categorías: si corriges una, el comercio queda aprendido.
 
 **Sin duplicados.** Si el mismo cargo llega por Apple Pay y por la notificación (o la captura, o el estado de cuenta), se registra una sola vez. Si hay duda, la bandeja pregunta «¿Duplicado?».

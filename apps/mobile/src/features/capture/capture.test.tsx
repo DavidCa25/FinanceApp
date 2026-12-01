@@ -50,4 +50,21 @@ describe('fuentes y atajos', () => {
     ).toBeTruthy();
     await waitFor(() => expect(ports.ingestTokens.items).toHaveLength(1));
   });
+
+  test('la guía de Apple Pay va por pasos, con campos exactos y los tropiezos conocidos', async () => {
+    await renderWithApp(<SourcesScreen onBack={jest.fn()} />);
+    await fireEvent.press(await screen.findByRole('button', { name: /^Apple Pay/ }));
+    expect(screen.getByText('Paso 2 · Crear la automatización (no un atajo)')).toBeTruthy();
+    expect(screen.getByText(/Debes ver: En unos segundos aparece en tu Bandeja/)).toBeTruthy();
+    expect(screen.getByText('longitude')).toBeTruthy();
+    expect(
+      screen.getByText(
+        /"Bearer TU_CLAVE".*\/ingest\/apple-pay|\/ingest\/apple-pay.*"Bearer TU_CLAVE"/,
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText('Me sale «¿Qué quieres que haga tu atajo?» con un cuadro para escribir.'),
+    ).toBeTruthy();
+    expect(screen.getByText(/cambia «Texto» por el tipo correcto/)).toBeTruthy();
+  });
 });
