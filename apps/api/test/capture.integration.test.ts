@@ -111,10 +111,14 @@ describe.skipIf(!hasLocalSupabase)('captura y avisos contra Supabase local', () 
       vapidKeys: createVapidKeyStore(admin),
     });
     const job = new RunAlertsJob(ports);
-    const first = await job.execute();
-    expect(first.ok && first.value.newAlerts).toBeGreaterThanOrEqual(1);
-    const second = await job.execute();
-    expect(second.ok && second.value.newAlerts).toBe(0);
+    const countMine = async () =>
+      (await user.from('alerts').select('id', { count: 'exact', head: true })).count ?? 0;
+    expect((await job.execute()).ok).toBe(true);
+    const afterFirst = await countMine();
+    expect(afterFirst).toBeGreaterThanOrEqual(1);
+    // Otra corrida en el mismo periodo no repite los avisos de este hogar.
+    expect((await job.execute()).ok).toBe(true);
+    expect(await countMine()).toBe(afterFirst);
     const alerts = await user
       .from('alerts')
       .select('rule_id, title')
@@ -172,5 +176,31 @@ describe.skipIf(!hasLocalSupabase)('captura y avisos contra Supabase local', () 
     expect(answered.error).toBeNull();
     const snapshot = await user.from('net_worth_snapshots').select('month');
     expect(snapshot.data?.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('el pago a la tarjeta es transferencia y los MSI del estado de cuenta no se duplican', async () => {
+    const payment = await post('/api/ingest/notification', {
+      app: 'Stori',
+      body: 'Recibimos tu pago de $3,000.00 a tu tarjeta terminación 8507',
+    });
+    expect((await payment.json()).status).toBe('pending');
+    const transfers = await user
+      .from('transactions')
+      .select('kind, account_id, transfer_account_id')
+      .eq('kind', 'transfer');
+    expect(transfers.data?.[0]).toMatchObject({ kind: 'transfer', account_id: null });
+    expect(transfers.data?.[0]?.transfer_account_id).not.toBeNull();
+
+    const statement = { app: 'Stori', text: '10/11/2026 PANTALLA SAMSUNG 03/12 MSI $1,000.00' };
+    const first = await post('/api/ingest/statement', statement);
+    expect((await first.json()).installments).toBe(1);
+    const again = await post('/api/ingest/statement', statement);
+    expect((await again.json()).installments).toBe(0);
+    const plans = await user
+      .from('installment_plans')
+      .select('description, total_cents, months, source');
+    expect(plans.data).toEqual([
+      { description: 'PANTALLA SAMSUNG', total_cents: 1_200_000, months: 12, source: 'statement' },
+    ]);
   });
 });

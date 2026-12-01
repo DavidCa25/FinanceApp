@@ -5,8 +5,10 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { AppProviders } from '@/composition/app-providers';
+import { registerServiceWorker } from '@/shared/platform/service-worker';
 
 SplashScreen.preventAutoHideAsync();
+registerServiceWorker();
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({

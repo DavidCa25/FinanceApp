@@ -23,7 +23,9 @@ export const strings = {
     spent: (spent: string) => `${spent} este ciclo`,
     highUsage: (percent: number) => `${percent}% del límite`,
     noLimit: 'Sin límite registrado',
+    edit: (name: string) => `Editar ${name}`,
   },
+  kindLabel: { credit: 'Crédito', debit: 'Débito', cash: 'Efectivo', other: 'Cuenta' },
   form: {
     newTitle: 'Nueva cuenta',
     editTitle: 'Editar cuenta',
@@ -47,5 +49,13 @@ export const strings = {
     visibility: 'Quién la ve',
     save: 'Guardar',
     archive: 'Archivar cuenta',
+    look: 'Cómo se ve',
+    style: 'Diseño',
+    photo: 'Usar foto de mi tarjeta',
+    replacePhoto: 'Cambiar foto',
+    removePhoto: 'Quitar foto',
+    photoWarning:
+      'Toma la foto del frente. Si tu tarjeta trae el número completo al frente, tápalo antes: Nido solo guarda los últimos 4.',
+    photoAfterSave: 'Guarda la cuenta primero; luego podrás ponerle la foto de tu tarjeta.',
   },
 } as const;

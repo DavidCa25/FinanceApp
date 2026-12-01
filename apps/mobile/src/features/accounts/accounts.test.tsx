@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
-import { renderWithApp } from '@/test/test-container';
+import { createTestPorts, renderWithApp } from '@/test/test-container';
 import { AccountFormScreen } from './screens/account-form-screen';
 import { AccountsScreen } from './screens/accounts-screen';
 
@@ -30,5 +30,44 @@ describe('tarjetas', () => {
     const onAdd = jest.fn();
     await renderWithApp(<AccountsScreen onBack={jest.fn()} onAdd={onAdd} onEdit={jest.fn()} />);
     expect(await screen.findByText('Sin cuentas todavía')).toBeTruthy();
+  });
+
+  test('dibuja cada cuenta como su tarjeta, con el diseño de su banco', async () => {
+    const ports = createTestPorts();
+    await ports.accounts.create({
+      kind: 'credit',
+      name: 'Azul',
+      institution: 'BBVA',
+      last4: '1234',
+      visibility: 'shared',
+    });
+    const onEdit = jest.fn();
+    await renderWithApp(
+      <AccountsScreen onBack={jest.fn()} onAdd={jest.fn()} onEdit={onEdit} />,
+      ports,
+    );
+    expect(await screen.findByText('•••• 1234')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Editar Azul' }));
+    expect(onEdit).toHaveBeenCalled();
+  });
+
+  test('guarda el diseño elegido y conserva la foto de la tarjeta', async () => {
+    const ports = createTestPorts();
+    const created = await ports.accounts.create({
+      kind: 'credit',
+      name: 'Oro',
+      visibility: 'shared',
+      cardImagePath: 'household-1/oro.jpg',
+    });
+    if (!created.ok) throw new Error('seed');
+    const onDone = jest.fn();
+    await renderWithApp(<AccountFormScreen id={created.value.id} onDone={onDone} />, ports);
+    await fireEvent.press(await screen.findByRole('radio', { name: 'BBVA Oro' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    expect(ports.accounts.items[0]).toMatchObject({
+      cardStyle: 'bbva-oro',
+      cardImagePath: 'household-1/oro.jpg',
+    });
   });
 });

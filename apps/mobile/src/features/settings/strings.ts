@@ -31,6 +31,9 @@ export const strings = {
     netWorth: 'Patrimonio e inversiones',
     balance: 'Saldo entre ustedes',
     loans: 'Préstamos',
+    projects: 'Proyectos',
+    categories: 'Categorías',
+    debts: 'Salir de deudas',
   },
   settings: {
     title: 'Ajustes',

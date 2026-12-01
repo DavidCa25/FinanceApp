@@ -1,6 +1,7 @@
 export * from './auth/supabase-auth-gateway';
 export * from './repositories/supabase-account-repository';
 export * from './repositories/supabase-capture-repository';
+export * from './repositories/supabase-closing-repositories';
 export * from './repositories/supabase-context';
 export * from './repositories/supabase-control-repositories';
 export * from './repositories/supabase-household-repository';

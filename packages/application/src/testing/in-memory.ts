@@ -21,6 +21,13 @@ import type {
   UnrecognizedEvent,
 } from '../capture/capture';
 import type {
+  AccountLifecycle,
+  CardImageStorage,
+  OfflineQueue,
+  QueuedEntry,
+  ReceiptStorage,
+} from '../closing/closing';
+import type {
   AlertItem,
   AlertRepository,
   CalendarLinkRepository,
@@ -62,11 +69,13 @@ import type {
   MemberPaySchedule,
   PayScheduleRepository,
 } from '../planning/planning';
+import type { Project, ProjectInput, ProjectRepository } from '../projects/projects';
 import type { Clock } from '../shared/clock';
 import type { DataError } from '../shared/errors';
 import type {
   Category,
   CategoryRepository,
+  NewCategory,
   NewTransaction,
   Transaction,
   TransactionChanges,
@@ -119,6 +128,7 @@ export class InMemoryTransactionRepository implements TransactionRepository {
         (!filter.status || t.status === filter.status) &&
         (!filter.from || t.occurredAt >= filter.from) &&
         (!filter.to || t.occurredAt <= filter.to) &&
+        (!filter.projectId || t.projectId === filter.projectId) &&
         (!search || t.merchant.toLowerCase().includes(search)),
     );
     return ok(
@@ -149,10 +159,25 @@ export class InMemoryTransactionRepository implements TransactionRepository {
     const index = this.items.findIndex((t) => t.id === id);
     const current = this.items[index];
     if (!current) return err(notFound('Movimiento'));
-    const { deductibleKind, ...rest } = changes;
-    const { deductibleKind: _previous, ...base } = { ...current, ...rest };
-    const kind = deductibleKind === undefined ? current.deductibleKind : deductibleKind;
-    const updated: Transaction = kind ? { ...base, deductibleKind: kind } : base;
+    const { deductibleKind, projectId, receiptPath, ...rest } = changes;
+    const {
+      deductibleKind: _deductible,
+      projectId: _project,
+      receiptPath: _receipt,
+      ...base
+    } = { ...current, ...rest };
+    // Los campos opcionales se borran con null y se conservan con undefined.
+    const keep = <T>(next: T | null | undefined, previous: T | undefined) =>
+      next === undefined ? previous : next;
+    const kind = keep(deductibleKind, current.deductibleKind);
+    const project = keep(projectId, current.projectId);
+    const receipt = keep(receiptPath, current.receiptPath);
+    const updated: Transaction = {
+      ...base,
+      ...(kind ? { deductibleKind: kind } : {}),
+      ...(project ? { projectId: project } : {}),
+      ...(receipt ? { receiptPath: receipt } : {}),
+    };
     this.items[index] = updated;
     return ok(updated);
   }
@@ -237,18 +262,44 @@ export class InMemoryCaptureRepository implements CaptureRepository {
 }
 
 export const DEFAULT_TEST_CATEGORIES: Category[] = [
-  { id: 'groceries', name: 'Súper', concept: 'variable', isSmallSpend: false },
-  { id: 'small-spend', name: 'Hormiga', concept: 'variable', isSmallSpend: true },
-  { id: 'home', name: 'Hogar y renta', concept: 'fixed', isSmallSpend: false },
-  { id: 'fun', name: 'Diversión', concept: 'fun', isSmallSpend: false },
-  { id: 'health', name: 'Salud', concept: 'health', isSmallSpend: false },
+  { id: 'groceries', name: 'Súper', concept: 'variable', isSmallSpend: false, custom: false },
+  { id: 'small-spend', name: 'Hormiga', concept: 'variable', isSmallSpend: true, custom: false },
+  { id: 'home', name: 'Hogar y renta', concept: 'fixed', isSmallSpend: false, custom: false },
+  { id: 'fun', name: 'Diversión', concept: 'fun', isSmallSpend: false, custom: false },
+  { id: 'health', name: 'Salud', concept: 'health', isSmallSpend: false, custom: false },
 ];
 
+const UUID_HEX_DIGITS = 12;
+
+/** Catálogo en memoria: el general más las categorías propias que se creen en la prueba. */
 export class StaticCategoryRepository implements CategoryRepository {
-  constructor(private readonly categories: Category[] = DEFAULT_TEST_CATEGORIES) {}
+  readonly categories: Category[];
+  private created = 0;
+
+  constructor(categories: Category[] = DEFAULT_TEST_CATEGORIES) {
+    this.categories = [...categories];
+  }
 
   async list(): Promise<Result<Category[], DataError>> {
-    return ok(this.categories);
+    return ok([...this.categories]);
+  }
+
+  async create(input: NewCategory): Promise<Result<Category, DataError>> {
+    this.created += 1;
+    const suffix = String(this.created).padStart(UUID_HEX_DIGITS, '0');
+    const category: Category = {
+      ...input,
+      id: `custom-00000000-0000-0000-0000-${suffix}`,
+      custom: true,
+    };
+    this.categories.push(category);
+    return ok(category);
+  }
+
+  async remove(id: CategoryId): Promise<Result<void, DataError>> {
+    const index = this.categories.findIndex((category) => category.id === id && category.custom);
+    if (index >= 0) this.categories.splice(index, 1);
+    return ok(undefined);
   }
 }
 
@@ -679,6 +730,77 @@ export class InMemoryTipRepository implements TipRepository {
     const tip = this.items[index];
     if (!tip) return err(notFound('Consejo'));
     this.items[index] = { ...tip, feedback, baseline };
+    return ok(undefined);
+  }
+}
+
+export class InMemoryProjectRepository implements ProjectRepository {
+  readonly items: Project[] = [];
+  async list(): Promise<Result<Project[], DataError>> {
+    return ok([...this.items]);
+  }
+  async create(input: ProjectInput): Promise<Result<Project, DataError>> {
+    const project = { ...input, id: nextId('project') };
+    this.items.push(project);
+    return ok(project);
+  }
+  async archive(id: string): Promise<Result<void, DataError>> {
+    const index = this.items.findIndex((project) => project.id === id);
+    if (index >= 0) this.items.splice(index, 1);
+    return ok(undefined);
+  }
+}
+
+export class InMemoryReceiptStorage implements ReceiptStorage {
+  readonly files = new Map<string, number>();
+  async upload(transactionId: string, jpeg: Uint8Array): Promise<Result<string, DataError>> {
+    const path = `household-1/${transactionId}.jpg`;
+    this.files.set(path, jpeg.length);
+    return ok(path);
+  }
+  async viewUrl(path: string): Promise<Result<string, DataError>> {
+    return ok(`https://storage.test/${path}`);
+  }
+  async remove(path: string): Promise<Result<void, DataError>> {
+    this.files.delete(path);
+    return ok(undefined);
+  }
+}
+
+export class InMemoryAccountLifecycle implements AccountLifecycle {
+  deleted = false;
+  async deleteMyAccount(): Promise<Result<void, DataError>> {
+    this.deleted = true;
+    return ok(undefined);
+  }
+}
+
+export class InMemoryOfflineQueue implements OfflineQueue {
+  readonly items: QueuedEntry[] = [];
+  async list(): Promise<QueuedEntry[]> {
+    return [...this.items];
+  }
+  async add(entry: QueuedEntry): Promise<void> {
+    this.items.push(entry);
+  }
+  async remove(id: string): Promise<void> {
+    const index = this.items.findIndex((item) => item.id === id);
+    if (index >= 0) this.items.splice(index, 1);
+  }
+}
+
+export class InMemoryCardImageStorage implements CardImageStorage {
+  readonly files = new Map<string, number>();
+  async upload(accountId: string, jpeg: Uint8Array): Promise<Result<string, DataError>> {
+    const path = `household-1/${accountId}.jpg`;
+    this.files.set(path, jpeg.length);
+    return ok(path);
+  }
+  async viewUrl(path: string): Promise<Result<string, DataError>> {
+    return ok(`https://storage.test/cards/${path}`);
+  }
+  async remove(path: string): Promise<Result<void, DataError>> {
+    this.files.delete(path);
     return ok(undefined);
   }
 }

@@ -1,7 +1,7 @@
 import type { Category, Transaction } from '@nido/application';
 import { Badge, Button, MoneyText, Stack, Surface, Text } from '@nido/ui';
 import { formatDayLabel, formatTime } from '@/shared/format/dates';
-import { sourceLabel, strings } from '../strings';
+import { kindLabel, sourceLabel, strings } from '../strings';
 
 export interface InboxCardProps {
   readonly transaction: Transaction;
@@ -54,6 +54,7 @@ export function InboxCard({
           {transaction.kind === 'refund' ? (
             <Badge label={strings.inbox.refund} tone="success" />
           ) : null}
+          {transaction.kind === 'transfer' ? <Badge label={kindLabel.transfer} /> : null}
           {isDuplicate ? <Badge label={strings.inbox.possibleDuplicate} tone="danger" /> : null}
           <Badge
             label={category?.name ?? strings.inbox.uncategorized}

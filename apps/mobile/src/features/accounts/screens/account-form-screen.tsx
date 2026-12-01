@@ -1,16 +1,33 @@
 import type { Account, AccountInput, AccountKind, AccountVisibility } from '@nido/application';
 import { Money } from '@nido/domain';
-import { Button, ChipGroup, Screen, ScreenHeader, Stack, Text, TextField } from '@nido/ui';
+import {
+  Button,
+  ChipGroup,
+  PaymentCard,
+  Screen,
+  ScreenHeader,
+  Stack,
+  Text,
+  TextField,
+} from '@nido/ui';
 import { useState } from 'react';
 import { errorMessage } from '@/shared/data/result-query';
-import { useAccountsOverview, useArchiveAccount, useSaveAccount } from '../hooks/use-accounts';
+import { photoPicker } from '@/shared/platform/photo-picker';
+import { CARD_STYLES, cardStyleById, cardStyleFor } from '../card-styles';
+import {
+  useAccountsOverview,
+  useArchiveAccount,
+  useCardPhotoActions,
+  useCardPhotoUrl,
+  useSaveAccount,
+} from '../hooks/use-accounts';
 import { kindOptions, strings, visibilityOptions } from '../strings';
 
 const optionalText = (value: string): string | undefined => value.trim() || undefined;
 const optionalDay = (value: string): number | undefined =>
   value.trim() ? Number(value) : undefined;
 
-const toInput = (form: FormState): AccountInput => {
+const toInput = (form: FormState, account?: Account): AccountInput => {
   const isCredit = form.kind === 'credit';
   const limit =
     isCredit && form.limit.trim() ? Money.fromPesos(Number(form.limit.replace(/,/g, ''))) : null;
@@ -28,6 +45,9 @@ const toInput = (form: FormState): AccountInput => {
     kind: form.kind,
     name: form.name,
     visibility: form.visibility,
+    ...(form.cardStyle ? { cardStyle: form.cardStyle } : {}),
+    // La foto se pone o quita con sus propios botones; guardar el formulario la conserva.
+    ...(account?.cardImagePath ? { cardImagePath: account.cardImagePath } : {}),
     ...(institution ? { institution } : {}),
     ...(last4 ? { last4 } : {}),
     ...(walletName ? { walletName } : {}),
@@ -51,6 +71,7 @@ interface FormState {
   balance: string;
   rate: string;
   visibility: AccountVisibility;
+  cardStyle: string;
 }
 
 const formFrom = (account?: Account): FormState => ({
@@ -65,7 +86,92 @@ const formFrom = (account?: Account): FormState => ({
   balance: account?.currentBalance ? String(account.currentBalance.toPesos()) : '',
   rate: account?.annualRatePercent !== undefined ? String(account.annualRatePercent) : '',
   visibility: account?.visibility ?? 'shared',
+  cardStyle: account?.cardStyle ?? '',
 });
+
+const styleOptions = CARD_STYLES.map((style) => ({ value: style.id, label: style.label }));
+
+/** Vista previa de la tarjeta con el diseño elegido, y la opción de usar la foto real. */
+function CardLook({
+  form,
+  account,
+  onStyle,
+}: {
+  readonly form: FormState;
+  readonly account?: Account;
+  readonly onStyle: (style: string) => void;
+}) {
+  const kind = form.kind;
+  const style =
+    cardStyleById(form.cardStyle) ??
+    cardStyleFor({
+      kind,
+      name: form.name,
+      ...(form.institution ? { institution: form.institution } : {}),
+    });
+  const photo = useCardPhotoUrl(account?.cardImagePath);
+  const actions = useCardPhotoActions();
+  const pick = async () => {
+    if (!account) return;
+    const jpeg = await photoPicker.pickJpeg();
+    if (jpeg) actions.set.mutate({ account, jpeg });
+  };
+  const error = actions.set.error ?? actions.remove.error;
+  return (
+    <Stack gap="xs">
+      <Text variant="label" tone="textSecondary">
+        {strings.form.look}
+      </Text>
+      <PaymentCard
+        bank={form.institution.trim() || style.bank}
+        name={form.name.trim() || strings.kindLabel[kind]}
+        kindLabel={strings.kindLabel[kind]}
+        palette={style.palette}
+        {...(form.last4 ? { last4: form.last4 } : {})}
+        {...(photo.data ? { imageUrl: photo.data } : {})}
+      />
+      <ChipGroup
+        accessibilityLabel={strings.form.style}
+        options={styleOptions}
+        value={style.id}
+        onChange={onStyle}
+      />
+      {photoPicker.isSupported() ? (
+        account ? (
+          <Stack gap="xs">
+            <Text variant="caption" tone="textSecondary">
+              {strings.form.photoWarning}
+            </Text>
+            <Button
+              label={account.cardImagePath ? strings.form.replacePhoto : strings.form.photo}
+              icon="card"
+              variant="secondary"
+              onPress={() => void pick()}
+              loading={actions.set.isPending}
+            />
+            {account.cardImagePath ? (
+              <Button
+                label={strings.form.removePhoto}
+                variant="ghost"
+                onPress={() => actions.remove.mutate(account)}
+                loading={actions.remove.isPending}
+              />
+            ) : null}
+          </Stack>
+        ) : (
+          <Text variant="caption" tone="textSecondary">
+            {strings.form.photoAfterSave}
+          </Text>
+        )
+      ) : null}
+      {error ? (
+        <Text tone="danger" accessibilityRole="alert">
+          {errorMessage(error)}
+        </Text>
+      ) : null}
+    </Stack>
+  );
+}
 
 function AccountForm({
   account,
@@ -165,6 +271,7 @@ function AccountForm({
           inputMode="decimal"
         />
       )}
+      <CardLook form={form} {...(account ? { account } : {})} onStyle={set('cardStyle')} />
       <Stack gap="xs">
         <Text variant="label" tone="textSecondary">
           {strings.form.visibility}
@@ -185,7 +292,7 @@ function AccountForm({
         label={strings.form.save}
         onPress={() =>
           save.mutate(
-            { input: toInput(form), ...(account ? { id: account.id } : {}) },
+            { input: toInput(form, account), ...(account ? { id: account.id } : {}) },
             { onSuccess: onDone },
           )
         }

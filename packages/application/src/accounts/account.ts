@@ -19,6 +19,10 @@ export interface Account {
   readonly currentBalance?: Money;
   /** Tasa anual de la tarjeta, para ordenar deudas (avalancha). */
   readonly annualRatePercent?: number;
+  /** Estilo ilustrado elegido (ej. «bbva-azul»); si no, se deduce del banco. */
+  readonly cardStyle?: string;
+  /** Foto del frente de la tarjeta real, guardada en el espacio privado del hogar. */
+  readonly cardImagePath?: string;
   readonly visibility: AccountVisibility;
 }
 

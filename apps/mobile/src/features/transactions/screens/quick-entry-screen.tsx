@@ -15,11 +15,13 @@ import {
 } from '@nido/ui';
 import { useMemo, useState } from 'react';
 import { useAccountsOverview } from '@/features/accounts/hooks/use-accounts';
+import { useProjects } from '@/features/projects/hooks/use-projects';
 import { errorMessage } from '@/shared/data/result-query';
 import { useCategories, useQuickEntry } from '../hooks/use-transactions';
 import { splitOptions, strings, visibilityOptions } from '../strings';
 
 const NO_ACCOUNT = 'none';
+const NO_PROJECT = 'none';
 const CENTS_PER_PESO = 100;
 
 /** Registro rápido: teclado grande, chips y un botón. Sin formularios largos. */
@@ -27,6 +29,10 @@ export function QuickEntryScreen({ onDone }: { readonly onDone: () => void }) {
   const save = useQuickEntry();
   const categories = useCategories();
   const accounts = useAccountsOverview();
+  const projects = useProjects();
+  const [projectId, setProjectId] = useState<string>(NO_PROJECT);
+  const [destinationId, setDestinationId] = useState<string>(NO_ACCOUNT);
+  const [queued, setQueued] = useState(false);
   const [kind, setKind] = useState<TransactionKind>('expense');
   const [amountText, setAmountText] = useState('');
   const [merchant, setMerchant] = useState('');
@@ -48,6 +54,17 @@ export function QuickEntryScreen({ onDone }: { readonly onDone: () => void }) {
     { value: NO_ACCOUNT, label: strings.quickEntry.noAccount },
     ...(accounts.data ?? []).map(({ account }) => ({ value: account.id, label: account.name })),
   ];
+  const isTransfer = kind === 'transfer';
+  const destinationOptions = (accounts.data ?? [])
+    .filter(({ account }) => account.id !== accountId)
+    .map(({ account }) => ({ value: account.id, label: account.name }));
+  const projectOptions = [
+    { value: NO_PROJECT, label: strings.quickEntry.noProject },
+    ...(projects.data ?? []).map(({ project }) => ({
+      value: project.id,
+      label: project.emoji ? `${project.emoji} ${project.name}` : project.name,
+    })),
+  ];
   const amountCents = Math.round(Number.parseFloat(amountText || '0') * CENTS_PER_PESO);
   const displayAmount = formatCurrency(amountCents);
 
@@ -59,11 +76,28 @@ export function QuickEntryScreen({ onDone }: { readonly onDone: () => void }) {
         merchant,
         split,
         visibility,
-        ...(categoryId ? { categoryId } : {}),
+        ...(categoryId && !isTransfer ? { categoryId } : {}),
         ...(accountId !== NO_ACCOUNT ? { accountId } : {}),
+        ...(isTransfer && destinationId !== NO_ACCOUNT ? { transferAccountId: destinationId } : {}),
+        ...(projectId !== NO_PROJECT && !isTransfer ? { projectId } : {}),
       },
-      { onSuccess: onDone },
+      {
+        onSuccess: (outcome) => {
+          if (outcome.status === 'queued') setQueued(true);
+          else onDone();
+        },
+      },
     );
+
+  if (queued) {
+    return (
+      <Screen>
+        <Text variant="heading">{strings.quickEntry.queuedTitle}</Text>
+        <Text tone="textSecondary">{strings.quickEntry.queuedBody}</Text>
+        <Button label={strings.quickEntry.done} onPress={onDone} fullWidth />
+      </Screen>
+    );
+  }
 
   return (
     <Screen>
@@ -76,6 +110,7 @@ export function QuickEntryScreen({ onDone }: { readonly onDone: () => void }) {
           options={[
             { value: 'expense', label: strings.quickEntry.expense },
             { value: 'income', label: strings.quickEntry.income },
+            { value: 'transfer', label: strings.quickEntry.transfer },
           ]}
         />
       </Stack>
@@ -94,28 +129,56 @@ export function QuickEntryScreen({ onDone }: { readonly onDone: () => void }) {
         value={merchant}
         onChangeText={setMerchant}
       />
+      {isTransfer ? null : (
+        <Stack gap="xs">
+          <Text variant="label" tone="textSecondary">
+            {strings.quickEntry.category}
+          </Text>
+          <ChipGroup
+            accessibilityLabel={strings.quickEntry.category}
+            options={categoryOptions}
+            value={categoryId}
+            onChange={setCategoryId}
+          />
+        </Stack>
+      )}
       <Stack gap="xs">
         <Text variant="label" tone="textSecondary">
-          {strings.quickEntry.category}
+          {isTransfer ? strings.quickEntry.from : strings.quickEntry.account}
         </Text>
         <ChipGroup
-          accessibilityLabel={strings.quickEntry.category}
-          options={categoryOptions}
-          value={categoryId}
-          onChange={setCategoryId}
-        />
-      </Stack>
-      <Stack gap="xs">
-        <Text variant="label" tone="textSecondary">
-          {strings.quickEntry.account}
-        </Text>
-        <ChipGroup
-          accessibilityLabel={strings.quickEntry.account}
+          accessibilityLabel={isTransfer ? strings.quickEntry.from : strings.quickEntry.account}
           options={accountOptions}
           value={accountId}
           onChange={setAccountId}
         />
       </Stack>
+      {isTransfer ? (
+        <Stack gap="xs">
+          <Text variant="label" tone="textSecondary">
+            {strings.quickEntry.to}
+          </Text>
+          <ChipGroup
+            accessibilityLabel={strings.quickEntry.to}
+            options={destinationOptions}
+            value={destinationId}
+            onChange={setDestinationId}
+          />
+        </Stack>
+      ) : null}
+      {!isTransfer && (projects.data ?? []).length > 0 ? (
+        <Stack gap="xs">
+          <Text variant="label" tone="textSecondary">
+            {strings.quickEntry.project}
+          </Text>
+          <ChipGroup
+            accessibilityLabel={strings.quickEntry.project}
+            options={projectOptions}
+            value={projectId}
+            onChange={setProjectId}
+          />
+        </Stack>
+      ) : null}
       {kind === 'expense' ? (
         <Stack gap="xs">
           <Text variant="label" tone="textSecondary">
@@ -151,7 +214,7 @@ export function QuickEntryScreen({ onDone }: { readonly onDone: () => void }) {
         label={strings.quickEntry.save}
         onPress={submit}
         loading={save.isPending}
-        disabled={amountCents <= 0}
+        disabled={amountCents <= 0 || (isTransfer && destinationId === NO_ACCOUNT)}
         fullWidth
       />
     </Screen>

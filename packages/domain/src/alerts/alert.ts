@@ -10,6 +10,7 @@ export const ALERT_RULE_IDS = [
   'installments-vs-income',
   'too-many-subscriptions',
   'card-payment-due',
+  'budget-exceeded',
 ] as const;
 export type AlertRuleId = (typeof ALERT_RULE_IDS)[number];
 
@@ -47,6 +48,14 @@ export interface SubscriptionSnapshot {
   readonly monthlyCost: Money;
 }
 
+/** Un concepto del presupuesto en el periodo actual. */
+export interface BudgetSnapshot {
+  readonly concept: string;
+  readonly label: string;
+  readonly budget: Money;
+  readonly spent: Money;
+}
+
 export interface HouseholdSnapshot {
   readonly periodKey: string;
   readonly periodIncome: Money;
@@ -56,6 +65,7 @@ export interface HouseholdSnapshot {
   readonly monthlyInstallments: Money;
   readonly monthlyIncome: Money;
   readonly subscriptions: readonly SubscriptionSnapshot[];
+  readonly budgets: readonly BudgetSnapshot[];
 }
 
 /** Umbrales configurables por hogar (tabla `rule_settings`). */

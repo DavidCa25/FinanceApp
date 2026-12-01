@@ -61,6 +61,7 @@ export const buildTestApp = () => {
       recorded.events.push(event);
       return ok(undefined);
     },
+    saveDetectedInstallments: async (_household, _user, items) => ok(items.length),
   };
   const alertsPorts: AlertsJobPorts = {
     clock,
@@ -94,6 +95,8 @@ export const buildTestApp = () => {
     installments: [],
     settings: null,
     decisions: new Map(),
+    budget: {},
+    categoryConcepts: new Map(),
     investedTotal: Money.zero(),
     loansNet: Money.zero(),
     categoryNames: new Map(),

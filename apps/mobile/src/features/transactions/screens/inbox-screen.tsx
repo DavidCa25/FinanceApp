@@ -2,6 +2,7 @@ import { Button, EmptyState, Screen, ScreenHeader, Section, Stack, Text } from '
 import { UnrecognizedCard, useDiscardEvent, useUnrecognizedEvents } from '@/features/capture';
 import { QueryState } from '@/shared/components/query-state';
 import { InboxCard } from '../components/inbox-card';
+import { usePendingUploads } from '../hooks/use-offline-sync';
 import { useCategories, useInbox, useInboxActions } from '../hooks/use-transactions';
 import { strings } from '../strings';
 
@@ -41,6 +42,7 @@ export function InboxScreen({
   const categories = useCategories();
   const { confirm, confirmAll, discard, resolveDuplicate } = useInboxActions();
   const items = inbox.data ?? [];
+  const pendingUploads = usePendingUploads().data?.length ?? 0;
   const busy =
     confirm.isPending || confirmAll.isPending || discard.isPending || resolveDuplicate.isPending;
 
@@ -60,6 +62,11 @@ export function InboxScreen({
           ) : null
         }
       />
+      {pendingUploads > 0 ? (
+        <Text variant="caption" tone="textSecondary">
+          {strings.inbox.waitingSignal(pendingUploads)}
+        </Text>
+      ) : null}
       <QueryState query={inbox}>
         {items.length === 0 ? (
           <EmptyState

@@ -8,8 +8,11 @@ import { err, ok, type Result } from '../shared/result';
 export const CAPTURE_CHANNELS = ['notification', 'sms', 'email', 'screenshot'] as const;
 export type CaptureChannel = (typeof CAPTURE_CHANNELS)[number];
 
-/** Cargo normal o devolución (la devolución resta en lugar de sumar). */
-export type ChargeKind = 'charge' | 'refund';
+/**
+ * Cargo normal, devolución (resta del gasto) o transferencia entre cuentas propias
+ * (pago de tarjeta, retiro en cajero, traspaso al ahorro): no es gasto.
+ */
+export type ChargeKind = 'charge' | 'refund' | 'transfer';
 
 /**
  * Plantilla de un aviso bancario: cómo reconocerlo y de dónde sacar cada dato.

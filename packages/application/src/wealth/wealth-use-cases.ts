@@ -18,17 +18,18 @@ import {
   type Result,
 } from '@nido/domain';
 import type { Account, AccountRepository } from '../accounts/account';
-import type { InstallmentRepository } from '../control/control';
+import type { InstallmentRepository, Person, PersonRepository } from '../control/control';
 import type { LoanRepository } from '../couple/couple';
 import { schedulesFor } from '../planning/pay-period-service';
 import type { PayScheduleRepository } from '../planning/planning';
 import type { Clock } from '../shared/clock';
 import { type DataError, validationError } from '../shared/errors';
-import type {
-  Category,
-  CategoryRepository,
-  Transaction,
-  TransactionRepository,
+import {
+  type Category,
+  type CategoryRepository,
+  spendingSign,
+  type Transaction,
+  type TransactionRepository,
 } from '../transactions/transaction';
 import type {
   AnnualExpenseInput,
@@ -62,27 +63,48 @@ export interface AnnualOverview {
   readonly perPaydayTotal: Money;
 }
 
+/** Los regalos de cumpleaños también se apartan poco a poco, como cualquier gasto anual. */
+const giftsAsAnnualExpenses = (people: readonly Person[]): AnnualExpense[] =>
+  people.flatMap((person) =>
+    person.giftBudget
+      ? [
+          {
+            id: `gift-${person.id}`,
+            name: `Regalo de ${person.name}`,
+            amount: person.giftBudget,
+            month: person.birthMonth,
+            day: person.birthDay,
+          },
+        ]
+      : [],
+  );
+
 export class GetAnnualPlan {
   constructor(
     private readonly deps: {
       readonly annual: AnnualExpenseRepository;
       readonly schedules: PayScheduleRepository;
+      readonly people: PersonRepository;
       readonly clock: Clock;
     },
   ) {}
 
   async execute(userId: string): Promise<Result<AnnualOverview, DataError>> {
-    const [expenses, schedules] = await Promise.all([
+    const [expenses, schedules, people] = await Promise.all([
       this.deps.annual.list(),
       this.deps.schedules.listHousehold(),
+      this.deps.people.list(),
     ]);
     if (!expenses.ok) return expenses;
     if (!schedules.ok) return schedules;
+    if (!people.ok) return people;
     const today = this.deps.clock.today();
     const mine = schedulesFor(schedules.value, userId);
     return ok(
-      planAnnualExpenses(expenses.value, today, (end) =>
-        mine.flatMap((schedule) => schedule.paydaysIn({ start: today, end })),
+      planAnnualExpenses(
+        [...expenses.value, ...giftsAsAnnualExpenses(people.value)],
+        today,
+        (end) => mine.flatMap((schedule) => schedule.paydaysIn({ start: today, end })),
       ),
     );
   }
@@ -111,19 +133,29 @@ export class RemoveAnnualExpense {
 const isLiquid = (account: Account) =>
   account.kind === 'debit' || account.kind === 'cash' || account.kind === 'other';
 
-/** Deuda actual estimada de una tarjeta: lo gastado en el ciclo anterior y el actual. */
-const creditDebtOf = (account: Account, transactions: readonly Transaction[], since: Date): Money =>
-  sum(
-    transactions
-      .filter(
-        (transaction) => transaction.accountId === account.id && transaction.occurredAt >= since,
-      )
-      .map((transaction) =>
-        transaction.kind === 'refund'
-          ? Money.zero().subtract(transaction.amount)
-          : transaction.amount,
-      ),
+/**
+ * Deuda actual estimada de una tarjeta: compras y retiros con ella, menos devoluciones y los pagos
+ * que le llegaron (transferencias hacia la tarjeta).
+ */
+const creditDebtOf = (
+  account: Account,
+  transactions: readonly Transaction[],
+  since: Date,
+): Money => {
+  const recent = transactions.filter((transaction) => transaction.occurredAt >= since);
+  const charged = recent.filter((transaction) => transaction.accountId === account.id);
+  const paid = recent.filter(
+    (transaction) =>
+      transaction.kind === 'transfer' && transaction.transferAccountId === account.id,
   );
+  return sum(
+    charged.map((transaction) =>
+      transaction.kind === 'refund'
+        ? Money.zero().subtract(transaction.amount)
+        : transaction.amount,
+    ),
+  ).subtract(sum(paid.map((transaction) => transaction.amount)));
+};
 
 const CREDIT_LOOKBACK_DAYS = 60;
 
@@ -346,7 +378,7 @@ export class GetReports {
           transaction.kind === 'refund'
             ? Money.zero().subtract(transaction.amount)
             : transaction.amount;
-        const spending = inMonth.filter((transaction) => transaction.kind !== 'income');
+        const spending = inMonth.filter((transaction) => spendingSign(transaction.kind) !== 0);
         const byCategory = new Map<string, Money>();
         for (const transaction of spending) {
           const key = transaction.categoryId ?? '';

@@ -1,6 +1,7 @@
 import { Redirect, Stack } from 'expo-router';
 import { useSession } from '@/features/auth';
 import { useHousehold } from '@/features/household';
+import { useOfflineSync } from '@/features/transactions';
 
 /** Pantallas que solo tienen sentido cuando ya existe un hogar. */
 const HOUSEHOLD_SCREENS = [
@@ -34,6 +35,10 @@ const HOUSEHOLD_SCREENS = [
   'reportes',
   'deducibles',
   'cita',
+  'proyectos/index',
+  'proyectos/[id]',
+  'categorias',
+  'deudas',
 ] as const;
 
 /**
@@ -43,12 +48,14 @@ const HOUSEHOLD_SCREENS = [
 export default function PrivateLayout() {
   const session = useSession();
   const household = useHousehold();
+  useOfflineSync();
 
   if (session.status === 'loading') return null;
   if (session.status === 'signed-out') return <Redirect href="/login" />;
   if (household.isPending) return null;
 
-  const hasHousehold = Boolean(household.data);
+  // Sin señal no sabemos si hay hogar: se asume que sí, para poder registrar sin internet.
+  const hasHousehold = household.isError || Boolean(household.data);
 
   return (
     <Stack screenOptions={{ headerShown: false }}>

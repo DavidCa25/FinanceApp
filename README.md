@@ -190,3 +190,19 @@ Con la app gratuita **Scriptable**: Más › Consejero › Widget de pantalla de
 - **Aguinaldo:** tres planes (equilibrado, salir de deudas por avalancha, ahorrar más); todos cubren primero la cuesta de enero.
 - **Patrimonio e inversiones:** lo que tienen menos lo que deben; foto mensual automática. Registra el saldo de tus cuentas y la tasa de tus tarjetas en Tarjetas y cuentas.
 - **Reportes**, **deducibles** (se marcan en el detalle de un gasto) y **cita de dinero** mensual con sus acuerdos.
+
+## Etapa de cierre
+
+- **Transferencias:** pagar la tarjeta desde débito, retirar del cajero o mover al ahorro no cuentan como gasto. En el registro rápido elige «Transferencia» (de una cuenta a otra). Los avisos de «Recibimos tu pago…» y «Retiro en cajero…» se reconocen solos.
+- **Proyectos** (Más › Proyectos): Wybix, Juliette, la boda… Elige el proyecto al registrar un gasto y ve cuánto lleva cada uno; las metas con ese nombre aparecen en el proyecto.
+- **Categorías propias** (Más › Categorías): cada una cuenta en un concepto del presupuesto.
+- **Presupuesto excedido:** aviso cuando un concepto (Diversión, Variables…) llega a su tope en la quincena.
+- **Regalos apartados:** los cumpleaños con presupuesto de regalo aparecen en Gastos anuales con lo que hay que apartar por quincena.
+- **Salir de deudas** (Más › Salir de deudas): con su abono mensual, cuándo queda cada deuda en cero y cuánto pagan de intereses con avalancha o bola de nieve.
+- **MSI automáticos:** los renglones «3 de 12» o «MSI» de un estado de cuenta se agregan a Meses sin intereses (sin duplicar si suben el mismo estado dos veces).
+- **Foto del ticket:** en el detalle de un gasto. Se comprime (~150 KB) para cuidar el plan gratis.
+- **Sin internet:** la app abre sin señal y el registro rápido se guarda en el iPhone con su hora; se sube solo al volver la señal.
+- **Tarjetas con su diseño** (Tarjetas): cada cuenta se dibuja como tarjeta con los colores de su banco (BBVA, Banamex, Stori, Plata, RappiCard, Invex, PayPal, Nu…), con terminación y uso del límite. Para el diseño exacto, en la cuenta toca «Usar foto de mi tarjeta» y toma la foto del frente (tapa el número si viene completo al frente). La foto es privada del hogar.
+- **Sus datos** (Ajustes): exportar movimientos a CSV y borrar la cuenta (si tu pareja sigue en el hogar, lo que registró se queda).
+
+> Las fotos de tickets y de tarjetas usan Supabase Storage. En la nube ya existe; en local solo si se levanta el servicio de Storage (`npx supabase start` sin excluirlo).

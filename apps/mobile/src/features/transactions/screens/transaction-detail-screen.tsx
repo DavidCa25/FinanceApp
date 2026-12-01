@@ -13,9 +13,13 @@ import {
   TextField,
 } from '@nido/ui';
 import { useState } from 'react';
+import { Linking } from 'react-native';
+import { useProjects } from '@/features/projects/hooks/use-projects';
 import { QueryState } from '@/shared/components/query-state';
 import { errorMessage } from '@/shared/data/result-query';
 import { formatDayLabel, formatTime } from '@/shared/format/dates';
+import { mapsUrl } from '@/shared/format/maps-url';
+import { ReceiptPhoto } from '../components/receipt-photo';
 import { useSplitPreview } from '../hooks/use-split-preview';
 import {
   useCategories,
@@ -30,6 +34,8 @@ import {
   strings,
   visibilityOptions,
 } from '../strings';
+
+const NO_PROJECT = 'none';
 
 function TransactionEditor({
   transaction,
@@ -50,14 +56,22 @@ function TransactionEditor({
   const [deductible, setDeductible] = useState<DeductibleKind | 'none'>(
     transaction.deductibleKind ?? 'none',
   );
+  const projects = useProjects();
+  const [projectId, setProjectId] = useState<string>(transaction.projectId ?? NO_PROJECT);
   const changes: TransactionChanges = {
     categoryId,
     split,
     visibility,
     note: note.trim() || null,
     deductibleKind: deductible === 'none' ? null : deductible,
+    projectId: projectId === NO_PROJECT ? null : projectId,
   };
+  const projectOptions = [
+    { value: NO_PROJECT, label: strings.quickEntry.noProject },
+    ...(projects.data ?? []).map(({ project }) => ({ value: project.id, label: project.name })),
+  ];
   const isPending = transaction.status === 'pending';
+  const location = transaction.location;
   const mutation = isPending ? confirm : update;
   const submit = () =>
     isPending
@@ -81,6 +95,22 @@ function TransactionEditor({
             .filter(Boolean)
             .join(' · ')}
         </Text>
+        {location ? (
+          <Button
+            label={strings.detail.openMap}
+            icon="share"
+            variant="ghost"
+            onPress={() =>
+              void Linking.openURL(
+                mapsUrl(
+                  location.latitude,
+                  location.longitude,
+                  location.label ?? transaction.merchant,
+                ),
+              )
+            }
+          />
+        ) : null}
       </Stack>
 
       <Stack gap="xs">
@@ -134,6 +164,20 @@ function TransactionEditor({
           value={deductible}
           onChange={setDeductible}
         />
+        {(projects.data ?? []).length > 0 ? (
+          <>
+            <Text variant="label" tone="textSecondary">
+              {strings.quickEntry.project}
+            </Text>
+            <ChipGroup
+              accessibilityLabel={strings.quickEntry.project}
+              options={projectOptions}
+              value={projectId}
+              onChange={setProjectId}
+            />
+          </>
+        ) : null}
+        <ReceiptPhoto transaction={transaction} />
         {visibility === 'private' ? (
           <Text variant="caption" tone="textSecondary">
             {strings.detail.privateHint}

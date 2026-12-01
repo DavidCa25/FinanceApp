@@ -32,6 +32,7 @@ const snapshot = (overrides: Partial<HouseholdSnapshot>): HouseholdSnapshot => (
   monthlyInstallments: Money.zero(),
   monthlyIncome: pesos(20_000),
   subscriptions: [],
+  budgets: [],
   ...overrides,
 });
 
@@ -95,5 +96,19 @@ describe('evaluateAlerts', () => {
       DEFAULT_ALERT_THRESHOLDS,
     );
     expect(alert?.dedupeKey).toBe('small-spend-cap:2026-11-B');
+  });
+
+  it('avisa cuando un concepto del presupuesto se acaba', () => {
+    const alerts = evaluateAlerts(
+      snapshot({
+        budgets: [
+          { concept: 'fun', label: 'Diversión', budget: pesos(1_000), spent: pesos(1_150) },
+          { concept: 'fixed', label: 'Fijos', budget: pesos(5_000), spent: pesos(3_000) },
+        ],
+      }),
+      DEFAULT_ALERT_THRESHOLDS,
+    );
+    expect(alerts.map((alert) => alert.title)).toEqual(['Se acabó lo de Diversión']);
+    expect(alerts[0]?.body).toBe('Llevan $1,150 de $1,000 en esta quincena.');
   });
 });

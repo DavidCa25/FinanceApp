@@ -13,6 +13,8 @@ import { toDataError } from '../repositories/supabase-context';
 import { createSupabaseIngestPorts } from './supabase-ingest-ports';
 
 const RECENT_LIMIT = 200;
+const UNIQUE_VIOLATION = '23505';
+const MAX_INSTALLMENT_DESCRIPTION = 80;
 
 /** Adaptadores de la tubería de captura con la llave de servicio (solo backend). */
 export const createSupabaseCapturePorts = (admin: SupabaseClient, clock: Clock): CapturePorts => {
@@ -51,14 +53,15 @@ export const createSupabaseCapturePorts = (admin: SupabaseClient, clock: Clock):
     async findAccountByLast4(householdId, userId, last4) {
       const { data, error } = await admin
         .from('accounts')
-        .select('id, owner_id')
+        .select('id, owner_id, kind')
         .eq('household_id', householdId)
         .eq('last4', last4)
         .is('archived_at', null);
       if (error) return err(toDataError(error));
-      const rows = data as Array<{ id: string; owner_id: string }>;
+      const rows = data as Array<{ id: string; owner_id: string; kind: string }>;
       // Si los dos tienen una tarjeta con la misma terminación, gana la de quien mandó el aviso.
-      return ok((rows.find((row) => row.owner_id === userId) ?? rows[0])?.id ?? null);
+      const match = rows.find((row) => row.owner_id === userId) ?? rows[0];
+      return ok(match ? { id: match.id, isCredit: match.kind === 'credit' } : null);
     },
 
     async recentCharges(householdId, since, kind): Promise<Result<ChargeFingerprint[], DataError>> {
@@ -100,6 +103,7 @@ export const createSupabaseCapturePorts = (admin: SupabaseClient, clock: Clock):
           created_by: draft.userId,
           paid_by: draft.userId,
           account_id: draft.accountId,
+          transfer_account_id: draft.transferAccountId,
           kind: draft.kind,
           amount_cents: draft.amount.cents,
           occurred_at: draft.occurredAt.toISOString(),
@@ -131,6 +135,26 @@ export const createSupabaseCapturePorts = (admin: SupabaseClient, clock: Clock):
         processing_error: event.error,
       });
       return error ? err(toDataError(error)) : ok(undefined);
+    },
+
+    async saveDetectedInstallments(householdId, userId, installments) {
+      let created = 0;
+      for (const item of installments) {
+        const { error } = await admin.from('installment_plans').insert({
+          household_id: householdId,
+          created_by: userId,
+          description: item.description.slice(0, MAX_INSTALLMENT_DESCRIPTION),
+          total_cents: item.total.cents,
+          months: item.months,
+          first_payment: item.firstPayment.toISO(),
+          source: 'statement',
+        });
+        // Ya estaba registrado de un estado de cuenta anterior: no se duplica.
+        if (error?.code === UNIQUE_VIOLATION) continue;
+        if (error) return err(toDataError(error));
+        created += 1;
+      }
+      return ok(created);
     },
   };
 };

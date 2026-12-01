@@ -189,3 +189,22 @@ describe('movimientos', () => {
     expect(screen.getByText('Uber')).toBeTruthy();
   });
 });
+
+describe('ubicación de Apple Pay', () => {
+  test('el detalle muestra dónde fue y abre Mapas', async () => {
+    const ports = createTestPorts();
+    const pending = await seedPending(ports, 'Starbucks Reforma', 89);
+    const index = ports.transactions.items.findIndex((item) => item.id === pending.id);
+    ports.transactions.items[index] = {
+      ...pending,
+      location: { latitude: 19.43, longitude: -99.16, label: 'Juárez, CDMX' },
+    };
+    const openURL = jest.spyOn(require('react-native').Linking, 'openURL').mockResolvedValue(true);
+    await renderWithApp(<TransactionDetailScreen id={pending.id} onDone={jest.fn()} />, ports);
+    expect(await screen.findByText('Apple Pay · Juárez, CDMX')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Ver dónde fue' }));
+    expect(openURL).toHaveBeenCalledWith(
+      'https://maps.apple.com/?ll=19.43,-99.16&q=Ju%C3%A1rez%2C%20CDMX',
+    );
+  });
+});

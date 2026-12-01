@@ -10,7 +10,15 @@ import type {
   StoredAlert,
   SubscriptionDecision,
 } from '@nido/application';
-import { type CategoryId, err, isCategoryId, ok, type Result } from '@nido/domain';
+import {
+  type BudgetConcept,
+  type CategoryId,
+  err,
+  isBudgetConcept,
+  isCategoryId,
+  ok,
+  type Result,
+} from '@nido/domain';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { moneyFromCents } from '../repositories/mappers';
 import {
@@ -83,63 +91,88 @@ export const loadHouseholdData = async (
   householdId: string,
 ): Promise<Result<HouseholdData, DataError>> => {
   const since = new Date(clock.now().getTime() - HISTORY_DAYS * MILLISECONDS_PER_DAY).toISOString();
-  const [members, schedules, incomes, accounts, transactions, installments, settings, decisions] =
-    await Promise.all([
-      query<Array<{ user_id: string }>>(
-        admin
-          .from('household_members')
-          .select('user_id')
-          .eq('household_id', householdId)
-          .order('joined_at'),
-      ),
-      query<PayScheduleRow[]>(
-        admin.from('pay_schedules').select(PAY_SCHEDULE_COLUMNS).eq('household_id', householdId),
-      ),
-      query<IncomeRow[]>(
-        admin.from('incomes').select(INCOME_COLUMNS).eq('household_id', householdId),
-      ),
-      query<AccountRow[]>(
-        admin
-          .from('accounts')
-          .select(ACCOUNT_COLUMNS)
-          .eq('household_id', householdId)
-          .is('archived_at', null),
-      ),
-      query<
-        Array<{
-          merchant: string;
-          amount_cents: number;
-          occurred_at: string;
-          category_id: string | null;
-          account_id: string | null;
-          kind: SnapshotTransaction['kind'];
-        }>
-      >(
-        admin
-          .from('transactions')
-          .select('merchant, amount_cents, occurred_at, category_id, account_id, kind')
-          .eq('household_id', householdId)
-          .eq('status', 'confirmed')
-          .gte('occurred_at', since)
-          .limit(HISTORY_LIMIT),
-      ),
-      query<InstallmentRow[]>(
-        admin.from('installment_plans').select(INSTALLMENT_COLUMNS).eq('household_id', householdId),
-      ),
-      query<RuleSettingsRow | null>(
-        admin
-          .from('rule_settings')
-          .select(RULE_SETTINGS_COLUMNS)
-          .eq('household_id', householdId)
-          .maybeSingle(),
-      ),
-      query<Array<{ merchant_key: string; status: SubscriptionDecision }>>(
-        admin
-          .from('subscription_decisions')
-          .select('merchant_key, status')
-          .eq('household_id', householdId),
-      ),
-    ]);
+  const [
+    members,
+    schedules,
+    incomes,
+    accounts,
+    transactions,
+    installments,
+    settings,
+    decisions,
+    budget,
+    categories,
+  ] = await Promise.all([
+    query<Array<{ user_id: string }>>(
+      admin
+        .from('household_members')
+        .select('user_id')
+        .eq('household_id', householdId)
+        .order('joined_at'),
+    ),
+    query<PayScheduleRow[]>(
+      admin.from('pay_schedules').select(PAY_SCHEDULE_COLUMNS).eq('household_id', householdId),
+    ),
+    query<IncomeRow[]>(
+      admin.from('incomes').select(INCOME_COLUMNS).eq('household_id', householdId),
+    ),
+    query<AccountRow[]>(
+      admin
+        .from('accounts')
+        .select(ACCOUNT_COLUMNS)
+        .eq('household_id', householdId)
+        .is('archived_at', null),
+    ),
+    query<
+      Array<{
+        merchant: string;
+        amount_cents: number;
+        occurred_at: string;
+        category_id: string | null;
+        account_id: string | null;
+        kind: SnapshotTransaction['kind'];
+        transfer_account_id: string | null;
+      }>
+    >(
+      admin
+        .from('transactions')
+        .select(
+          'merchant, amount_cents, occurred_at, category_id, account_id, kind, transfer_account_id',
+        )
+        .eq('household_id', householdId)
+        .eq('status', 'confirmed')
+        .gte('occurred_at', since)
+        .limit(HISTORY_LIMIT),
+    ),
+    query<InstallmentRow[]>(
+      admin.from('installment_plans').select(INSTALLMENT_COLUMNS).eq('household_id', householdId),
+    ),
+    query<RuleSettingsRow | null>(
+      admin
+        .from('rule_settings')
+        .select(RULE_SETTINGS_COLUMNS)
+        .eq('household_id', householdId)
+        .maybeSingle(),
+    ),
+    query<Array<{ merchant_key: string; status: SubscriptionDecision }>>(
+      admin
+        .from('subscription_decisions')
+        .select('merchant_key, status')
+        .eq('household_id', householdId),
+    ),
+    query<Array<{ concept: string; amount_cents: number }>>(
+      admin
+        .from('budget_allocations')
+        .select('concept, amount_cents')
+        .eq('household_id', householdId),
+    ),
+    query<Array<{ id: string; concept: string }>>(
+      admin
+        .from('categories')
+        .select('id, concept')
+        .or(`household_id.is.null,household_id.eq.${householdId}`),
+    ),
+  ]);
   if (!members.ok) return members;
   if (!schedules.ok) return schedules;
   if (!incomes.ok) return incomes;
@@ -148,6 +181,8 @@ export const loadHouseholdData = async (
   if (!installments.ok) return installments;
   if (!settings.ok) return settings;
   if (!decisions.ok) return decisions;
+  if (!budget.ok) return budget;
+  if (!categories.ok) return categories;
   return ok({
     householdId,
     memberIds: members.value.map((row) => row.user_id),
@@ -161,10 +196,26 @@ export const loadHouseholdData = async (
       categoryId: toCategory(row.category_id),
       accountId: row.account_id,
       kind: row.kind,
+      transferAccountId: row.transfer_account_id,
     })),
     installments: installments.value.map(toInstallment),
     settings: settings.value ? toRuleSettings(settings.value) : null,
     decisions: new Map(decisions.value.map((row) => [row.merchant_key, row.status])),
+    budget: Object.fromEntries(
+      budget.value
+        .filter((row): row is { concept: BudgetConcept; amount_cents: number } =>
+          isBudgetConcept(row.concept),
+        )
+        .map((row) => [row.concept, moneyFromCents(row.amount_cents)]),
+    ),
+    categoryConcepts: new Map(
+      categories.value
+        .filter(
+          (row): row is { id: CategoryId; concept: BudgetConcept } =>
+            isCategoryId(row.id) && isBudgetConcept(row.concept),
+        )
+        .map((row) => [row.id, row.concept]),
+    ),
   });
 };
 

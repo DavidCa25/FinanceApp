@@ -63,3 +63,15 @@ describe('avisos reales por banco', () => {
     expect(result.ok && result.value.occurredOn?.toISO()).toBe('2020-04-21');
   });
 });
+
+describe('transferencias entre cuentas propias', () => {
+  it('un pago a la tarjeta no es compra', () => {
+    const result = parse(
+      'Recibimos tu pago de $5,000.00 a tu tarjeta terminación 2210',
+      'notification',
+    );
+    expect(result.ok && result.value).toMatchObject({ kind: 'transfer', cardLast4: '2210' });
+    const atm = parse('Retiro en cajero por $500.00 con tu tarjeta terminación 1111', 'sms');
+    expect(atm.ok && atm.value.kind).toBe('transfer');
+  });
+});

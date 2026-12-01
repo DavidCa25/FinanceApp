@@ -1,8 +1,11 @@
 import {
   type AlertThresholds,
+  type BudgetConcept,
+  type BudgetSnapshot,
   CalendarDate,
   type CardSnapshot,
   type CategoryId,
+  CONCEPT_LABEL,
   currentStatementCycle,
   type DateRange,
   DEFAULT_ALERT_THRESHOLDS,
@@ -23,11 +26,14 @@ import type {
 import { detectSubscriptions } from '../control/control-use-cases';
 import { periodFor, schedulesFor } from '../planning/pay-period-service';
 import type { Income, MemberPaySchedule } from '../planning/planning';
+import type { TransactionKind } from '../transactions/transaction';
 
 /** Movimiento como lo necesita el motor de avisos. */
 export interface SnapshotTransaction extends ChargeHistoryItem {
   readonly accountId: string | null;
-  readonly kind: 'expense' | 'income' | 'refund';
+  readonly kind: TransactionKind;
+  /** Transferencias: cuenta a la que llegó el dinero (ej. el pago de la tarjeta). */
+  readonly transferAccountId?: string | null;
 }
 
 /** Todo lo que el backend lee de un hogar para revisar sus reglas. */
@@ -41,6 +47,10 @@ export interface HouseholdData {
   readonly installments: readonly InstallmentRecord[];
   readonly settings: RuleSettings | null;
   readonly decisions: ReadonlyMap<string, SubscriptionDecision>;
+  /** Presupuesto por concepto para cada periodo de pago. */
+  readonly budget: Partial<Record<BudgetConcept, Money>>;
+  /** A qué concepto del presupuesto pertenece cada categoría (incluidas las propias). */
+  readonly categoryConcepts: ReadonlyMap<CategoryId, BudgetConcept>;
 }
 
 const sum = (amounts: readonly Money[]): Money =>
@@ -143,6 +153,26 @@ const paydaysPerMonth = (schedules: readonly PaySchedule[], today: CalendarDate)
   );
 };
 
+/** Gastado contra presupuesto por concepto en el periodo (compras menos devoluciones). */
+const budgetsOf = (data: HouseholdData, range: DateRange): BudgetSnapshot[] => {
+  const spent = new Map<BudgetConcept, number>();
+  for (const transaction of data.transactions) {
+    if (!transaction.categoryId || !isWithin(dayOf(transaction.occurredAt), range)) continue;
+    const concept = data.categoryConcepts.get(transaction.categoryId);
+    const sign = transaction.kind === 'expense' ? 1 : transaction.kind === 'refund' ? -1 : 0;
+    if (!concept || sign === 0) continue;
+    spent.set(concept, (spent.get(concept) ?? 0) + sign * transaction.amount.cents);
+  }
+  return (Object.entries(data.budget) as Array<[BudgetConcept, Money]>).map(
+    ([concept, budget]) => ({
+      concept,
+      label: CONCEPT_LABEL[concept],
+      budget,
+      spent: centsToMoney(Math.max(0, spent.get(concept) ?? 0)),
+    }),
+  );
+};
+
 /**
  * Arma la foto del hogar que revisan las reglas: el periodo de pago vigente, cada tarjeta,
  * gastos hormiga, MSI y suscripciones.
@@ -183,6 +213,7 @@ export const buildHouseholdSnapshot = (
       smallSpendCap: centsToMoney(capCents),
       monthlyInstallments: monthlyInstallmentCommitment(data.installments, today),
       monthlyIncome: periodIncome.multiply(paydaysPerMonth(schedules, today)),
+      budgets: budgetsOf(data, period.range),
       subscriptions: subscriptions.map((subscription) => ({
         merchant: subscription.merchant,
         kind: subscription.kind,

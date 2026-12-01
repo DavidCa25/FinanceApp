@@ -54,6 +54,8 @@ const household = (transactions: SnapshotTransaction[]): HouseholdData => ({
   installments: [],
   settings: null,
   decisions: new Map(),
+  budget: {},
+  categoryConcepts: new Map(),
 });
 
 const today = CalendarDate.parse('2026-12-08');

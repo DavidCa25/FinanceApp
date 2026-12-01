@@ -69,7 +69,9 @@ describe.skipIf(!hasLocalSupabase)('ingesta de Apple Pay contra Supabase local',
 
     const { data, error } = await user
       .from('transactions')
-      .select('status, amount_cents, merchant, category_id, source, account_id, accounts(name)')
+      .select(
+        'status, amount_cents, merchant, category_id, source, account_id, accounts!transactions_account_id_fkey(name)',
+      )
       .eq('id', transactionId)
       .single();
     expect(error).toBeNull();

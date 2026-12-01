@@ -5,6 +5,7 @@ import {
   type CapturedChargeDraft,
   CapturePipeline,
   type CapturePorts,
+  type DetectedInstallmentDraft,
   type RawEventRecord,
   type StoredTemplate,
 } from './capture-pipeline';
@@ -16,6 +17,7 @@ const buildPorts = (
 ) => {
   const drafts: CapturedChargeDraft[] = [];
   const events: RawEventRecord[] = [];
+  const installments: DetectedInstallmentDraft[] = [];
   const ports: CapturePorts = {
     hashToken: async (token) => `hash:${token}`,
     findTokenOwner: async (hash) =>
@@ -26,7 +28,13 @@ const buildPorts = (
     learnedCategories: async () =>
       ok([{ merchantKey: 'liverpool insurgentes', categoryId: 'gifts' }]),
     findAccountByLast4: async (_household, _user, last4) =>
-      ok(last4 === '8507' ? 'acc-stori' : null),
+      ok(
+        last4 === '8507'
+          ? { id: 'acc-stori', isCredit: true }
+          : last4 === '1111'
+            ? { id: 'acc-nomina', isCredit: false }
+            : null,
+      ),
     recentCharges: async () => ok(options.existing ?? []),
     createCapturedCharge: async (draft) => {
       drafts.push(draft);
@@ -36,8 +44,12 @@ const buildPorts = (
       events.push(event);
       return ok(undefined);
     },
+    saveDetectedInstallments: async (_household, _user, items) => {
+      installments.push(...items);
+      return ok(items.length);
+    },
   };
-  return { pipeline: new CapturePipeline(ports), drafts, events };
+  return { pipeline: new CapturePipeline(ports), drafts, events, installments };
 };
 
 describe('captura de avisos del banco', () => {
@@ -151,7 +163,7 @@ describe('captura de listas y tickets', () => {
       source: 'BBVA',
       text: 'UBER *TRIP\n-$85.40\nOXXO REFORMA\n-$45.00\nDevolución AMAZON\n+$299.00',
     });
-    expect(result.ok && result.value).toEqual({ created: 3, duplicates: 0 });
+    expect(result.ok && result.value).toEqual({ created: 3, duplicates: 0, installments: 0 });
     expect(drafts.map((draft) => [draft.merchant, draft.kind, draft.categoryId])).toEqual([
       ['UBER *TRIP', 'expense', 'transport'],
       ['OXXO REFORMA', 'expense', 'small-spend'],
@@ -171,5 +183,46 @@ describe('captura de listas y tickets', () => {
       categoryId: 'health',
     });
     expect(drafts[0]?.occurredAt.toISOString()).toBe('2026-12-01T18:00:00.000Z');
+  });
+});
+
+describe('transferencias y MSI', () => {
+  it('el pago a la tarjeta de crédito es transferencia hacia ella, sin categoría', async () => {
+    const { pipeline, drafts } = buildPorts();
+    await pipeline.ingestMessage(TOKEN, {
+      channel: 'notification',
+      body: 'Recibimos tu pago de $5,000.00 a tu tarjeta terminación 8507',
+    });
+    expect(drafts[0]).toMatchObject({
+      kind: 'transfer',
+      accountId: null,
+      transferAccountId: 'acc-stori',
+      categoryId: null,
+    });
+  });
+
+  it('un retiro en cajero sale de la cuenta de débito', async () => {
+    const { pipeline, drafts } = buildPorts();
+    await pipeline.ingestMessage(TOKEN, {
+      channel: 'sms',
+      body: 'Retiro en cajero por $500.00 con tu tarjeta terminación 1111',
+    });
+    expect(drafts[0]).toMatchObject({
+      kind: 'transfer',
+      accountId: 'acc-nomina',
+      transferAccountId: null,
+    });
+  });
+
+  it('el estado de cuenta agrega sus MSI con la fecha del primer pago', async () => {
+    const { pipeline, installments } = buildPorts();
+    const result = await pipeline.ingestListing(TOKEN, {
+      channel: 'statement',
+      text: '03/11/2026 NETFLIX.COM $299.00\n10/11/2026 PANTALLA SAMSUNG 03/12 MSI $1,000.00',
+    });
+    expect(result.ok && result.value).toEqual({ created: 1, duplicates: 0, installments: 1 });
+    expect(installments[0]).toMatchObject({ description: 'PANTALLA SAMSUNG', months: 12 });
+    expect(installments[0]?.total.cents).toBe(1_200_000);
+    expect(installments[0]?.firstPayment.toISO()).toBe('2026-10-01');
   });
 });

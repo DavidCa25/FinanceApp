@@ -35,6 +35,11 @@ export interface QuickEntryInput {
   readonly split: SplitMode;
   readonly visibility: TransactionVisibility;
   readonly note?: string;
+  /** Transferencia: cuenta a la que va el dinero (ej. pagar la tarjeta desde débito). */
+  readonly transferAccountId?: string;
+  readonly projectId?: string;
+  /** Hora real del gasto (si se capturó sin internet y se sube después). */
+  readonly occurredAt?: Date;
 }
 
 const parsePositiveAmount = (text: string): Result<Money, DataError> => {
@@ -57,21 +62,36 @@ export class RecordQuickEntry {
   async execute(input: QuickEntryInput): Promise<Result<Transaction, DataError>> {
     const amount = parsePositiveAmount(input.amountText);
     if (!amount.ok) return amount;
+    if (
+      input.kind === 'transfer' &&
+      (!input.transferAccountId || input.transferAccountId === input.accountId)
+    ) {
+      return err(validationError('Elige a qué cuenta va el dinero.'));
+    }
     const merchant = input.merchant.trim().slice(0, MAX_MERCHANT_LENGTH);
-    const suggested = input.kind === 'income' ? 'income' : categorizeMerchant(merchant);
+    const suggested =
+      input.kind === 'income'
+        ? 'income'
+        : input.kind === 'transfer'
+          ? null
+          : categorizeMerchant(merchant);
 
     return this.transactions.create({
       kind: input.kind,
       amount: amount.value,
-      occurredAt: this.clock.now(),
+      occurredAt: input.occurredAt ?? this.clock.now(),
       merchant,
-      categoryId: input.categoryId ?? suggested,
+      categoryId: input.kind === 'transfer' ? null : (input.categoryId ?? suggested),
       accountId: input.accountId ?? null,
       note: input.note?.trim() || null,
       status: 'confirmed',
       split: input.split,
       visibility: input.visibility,
       source: 'manual',
+      ...(input.transferAccountId && input.kind === 'transfer'
+        ? { transferAccountId: input.transferAccountId }
+        : {}),
+      ...(input.projectId ? { projectId: input.projectId } : {}),
     });
   }
 }

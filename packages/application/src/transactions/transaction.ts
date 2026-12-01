@@ -1,8 +1,15 @@
 import type { BudgetConcept, CategoryId, Money, Result, SplitMode } from '@nido/domain';
 import type { DataError } from '../shared/errors';
 
-/** `refund`: devolución a una tarjeta; resta del gasto. */
-export type TransactionKind = 'expense' | 'income' | 'refund';
+/**
+ * `refund`: devolución a una tarjeta; resta del gasto.
+ * `transfer`: dinero entre cuentas propias (pagar la tarjeta, retirar efectivo, ahorrar); no es gasto.
+ */
+export type TransactionKind = 'expense' | 'income' | 'refund' | 'transfer';
+
+/** ¿Cuenta como gasto? Las transferencias y los ingresos no; las devoluciones restan. */
+export const spendingSign = (kind: TransactionKind): 1 | -1 | 0 =>
+  kind === 'expense' ? 1 : kind === 'refund' ? -1 : 0;
 export type TransactionStatus = 'pending' | 'confirmed' | 'discarded';
 export type TransactionVisibility = 'shared' | 'private';
 export type TransactionSource =
@@ -63,6 +70,11 @@ export interface Transaction {
   readonly capture?: TransactionCapture;
   /** Si es deducible en la declaración anual, de qué tipo. */
   readonly deductibleKind?: DeductibleKind;
+  /** Transferencia: cuenta a la que llegó el dinero. */
+  readonly transferAccountId?: string;
+  readonly projectId?: string;
+  /** Foto del ticket guardada en Storage. */
+  readonly receiptPath?: string;
 }
 
 export interface NewTransaction {
@@ -77,6 +89,8 @@ export interface NewTransaction {
   readonly split: SplitMode;
   readonly visibility: TransactionVisibility;
   readonly source: TransactionSource;
+  readonly transferAccountId?: string;
+  readonly projectId?: string;
 }
 
 export type TransactionChanges = Partial<
@@ -91,13 +105,18 @@ export type TransactionChanges = Partial<
     | 'visibility'
     | 'occurredAt'
   >
-> & { readonly deductibleKind?: DeductibleKind | null };
+> & {
+  readonly deductibleKind?: DeductibleKind | null;
+  readonly projectId?: string | null;
+  readonly receiptPath?: string | null;
+};
 
 export interface TransactionFilter {
   readonly status?: TransactionStatus;
   readonly from?: Date;
   readonly to?: Date;
   readonly search?: string;
+  readonly projectId?: string;
   readonly limit?: number;
 }
 
@@ -121,8 +140,18 @@ export interface Category {
   readonly name: string;
   readonly concept: BudgetConcept;
   readonly isSmallSpend: boolean;
+  /** Creada por el hogar (se puede borrar); las del catálogo general no. */
+  readonly custom: boolean;
+}
+
+export interface NewCategory {
+  readonly name: string;
+  readonly concept: BudgetConcept;
+  readonly isSmallSpend: boolean;
 }
 
 export interface CategoryRepository {
   list(): Promise<Result<Category[], DataError>>;
+  create(input: NewCategory): Promise<Result<Category, DataError>>;
+  remove(id: CategoryId): Promise<Result<void, DataError>>;
 }
