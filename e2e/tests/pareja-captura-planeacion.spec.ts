@@ -111,7 +111,8 @@ test('registro rápido: lo privado no lo ve la pareja', async () => {
 test('ingresos, meta con anticipo y su tabulador quincenal', async () => {
   await davidPage.goto('/ingresos');
   await davidPage.getByLabel('Nombre').fill('Sueldo');
-  await davidPage.getByLabel('Monto por día de pago').fill('14500');
+  await davidPage.getByLabel('Monto', { exact: true }).fill('29000');
+  await expect(davidPage.getByText(/Te llegarán .*14,500.* por quincena/)).toBeVisible();
   await davidPage.getByRole('button', { name: 'Agregar ingreso' }).click();
   await expect(davidPage.getByText('Sueldo', { exact: true })).toBeVisible();
 

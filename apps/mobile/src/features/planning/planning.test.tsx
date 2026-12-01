@@ -88,10 +88,11 @@ describe('meta y tabulador', () => {
 });
 
 describe('ingresos y días de pago', () => {
-  test('agrega un ingreso y guarda un calendario 10 y 25', async () => {
+  test('el sueldo mensual se reparte por quincena y guarda un calendario 10 y 25', async () => {
     const { ports } = await renderWithApp(<IncomeScreen onBack={jest.fn()} />);
     await fireEvent.changeText(await screen.findByLabelText('Nombre'), 'Sueldo');
-    await fireEvent.changeText(screen.getByLabelText('Monto por día de pago'), '8,700');
+    await fireEvent.changeText(screen.getByLabelText('Monto'), '17,400');
+    expect(await screen.findByText(/Te llegarán .*8,700.* por quincena/)).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Agregar ingreso' }));
     await waitFor(() => expect(ports.incomes.items[0]?.amount.toPesos()).toBe(8_700));
 
@@ -99,6 +100,20 @@ describe('ingresos y días de pago', () => {
     await fireEvent.changeText(screen.getByLabelText('Segundo día (31 = último)'), '25');
     await fireEvent.press(screen.getByRole('button', { name: 'Guardar días de pago' }));
     await waitFor(() => expect(ports.schedules.items[0]?.record.days).toEqual([10, 25]));
+  });
+});
+
+describe('editar un ingreso', () => {
+  test('corrige un sueldo capturado por quincena cuando en realidad era mensual', async () => {
+    const ports = createTestPorts();
+    await ports.incomes.save({ name: 'Sueldo', amount: pesos(13_500), kind: 'fixed' });
+    await renderWithApp(<IncomeScreen onBack={jest.fn()} />, ports);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Editar' }));
+    expect(screen.getByText('Editar Sueldo')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Al mes' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Guardar cambios' }));
+    await waitFor(() => expect(ports.incomes.items[0]?.amount.toPesos()).toBe(6_750));
+    expect(ports.incomes.items).toHaveLength(1);
   });
 });
 
