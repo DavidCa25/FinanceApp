@@ -81,10 +81,11 @@ export const SOURCE_GUIDES: readonly SourceGuide[] = [
     title: 'Apple Pay',
     summary: 'Cada pago con Wallet, con tarjeta y ubicación.',
     path: '/ingest/apple-pay',
-    body: '{ "amount": Importe, "merchant": Comerciante, "card": Tarjeta, "latitude", "longitude" }',
+    body: '{ "amount": Importe, "merchant": Comerciante, "card": Tarjeta, "latitude": Latitud, "longitude": Longitud, "locationLabel": Calle }',
     steps: [
       'Atajos › Automatización › Nueva › «Transacción». Elige tus tarjetas y «Ejecutar de inmediato».',
-      'Opcional: «Obtener ubicación actual».',
+      'Antes de mandar: «Obtener ubicación actual» y luego «Obtener detalles de ubicación» (Latitud, Longitud y Calle o Ciudad).',
+      'Así cada pago guarda dónde fue y en el detalle aparece «Ver dónde fue» en Mapas.',
       'Acción «Obtener contenido de URL»: POST, la URL de abajo y el encabezado Authorization.',
     ],
   },

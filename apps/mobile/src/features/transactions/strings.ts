@@ -104,6 +104,7 @@ export const strings = {
     privateHint: 'Privado: tu pareja no lo ve.',
     deductible: 'Deducible de impuestos',
     receipt: 'Foto del ticket',
+    openMap: 'Ver dónde fue',
     addReceipt: 'Agregar foto del ticket',
     replaceReceipt: 'Cambiar foto del ticket',
   },

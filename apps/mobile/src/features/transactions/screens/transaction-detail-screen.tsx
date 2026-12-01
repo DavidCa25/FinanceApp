@@ -13,10 +13,12 @@ import {
   TextField,
 } from '@nido/ui';
 import { useState } from 'react';
+import { Linking } from 'react-native';
 import { useProjects } from '@/features/projects/hooks/use-projects';
 import { QueryState } from '@/shared/components/query-state';
 import { errorMessage } from '@/shared/data/result-query';
 import { formatDayLabel, formatTime } from '@/shared/format/dates';
+import { mapsUrl } from '@/shared/format/maps-url';
 import { ReceiptPhoto } from '../components/receipt-photo';
 import { useSplitPreview } from '../hooks/use-split-preview';
 import {
@@ -69,6 +71,7 @@ function TransactionEditor({
     ...(projects.data ?? []).map(({ project }) => ({ value: project.id, label: project.name })),
   ];
   const isPending = transaction.status === 'pending';
+  const location = transaction.location;
   const mutation = isPending ? confirm : update;
   const submit = () =>
     isPending
@@ -92,6 +95,22 @@ function TransactionEditor({
             .filter(Boolean)
             .join(' · ')}
         </Text>
+        {location ? (
+          <Button
+            label={strings.detail.openMap}
+            icon="share"
+            variant="ghost"
+            onPress={() =>
+              void Linking.openURL(
+                mapsUrl(
+                  location.latitude,
+                  location.longitude,
+                  location.label ?? transaction.merchant,
+                ),
+              )
+            }
+          />
+        ) : null}
       </Stack>
 
       <Stack gap="xs">
