@@ -13,6 +13,7 @@ import {
   Text,
 } from '@nido/ui';
 import { useCurrentUser } from '@/features/auth';
+import { useAlerts } from '@/features/control';
 import { QueryState } from '@/shared/components/query-state';
 import { GoalCard } from '../components/goal-card';
 import { useHomeSummary } from '../hooks/use-planning';
@@ -24,6 +25,7 @@ export interface HomeNavigation {
   readonly onOpenGoals: () => void;
   readonly onOpenIncomes: () => void;
   readonly onOpenBudget: () => void;
+  readonly onOpenAlerts: () => void;
 }
 
 const firstName = (name: string) => name.split(' ')[0] ?? name;
@@ -31,6 +33,8 @@ const firstName = (name: string) => name.split(' ')[0] ?? name;
 export function HomeScreen(navigation: HomeNavigation) {
   const user = useCurrentUser();
   const summary = useHomeSummary();
+  const alerts = useAlerts();
+  const unreadAlerts = (alerts.data ?? []).filter((alert) => !alert.read).length;
   const data = summary.data;
 
   return (
@@ -49,6 +53,16 @@ export function HomeScreen(navigation: HomeNavigation) {
         </Stack>
         <IconButton icon="bell" accessibilityLabel="Bandeja" onPress={navigation.onOpenInbox} />
       </Stack>
+
+      {unreadAlerts > 0 ? (
+        <Button
+          label={strings.home.newAlerts(unreadAlerts)}
+          icon="bell"
+          variant="secondary"
+          onPress={navigation.onOpenAlerts}
+          fullWidth
+        />
+      ) : null}
 
       <QueryState query={summary}>
         {data ? (

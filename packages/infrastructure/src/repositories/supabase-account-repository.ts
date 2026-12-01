@@ -3,7 +3,7 @@ import { err, ok, type Result } from '@nido/domain';
 import { compact, optionalMoney } from './mappers';
 import { type SupabaseContext, toDataError } from './supabase-context';
 
-interface AccountRow {
+export interface AccountRow {
   id: string;
   owner_id: string;
   kind: Account['kind'];
@@ -17,10 +17,10 @@ interface AccountRow {
   visibility: Account['visibility'];
 }
 
-const COLUMNS =
+export const ACCOUNT_COLUMNS =
   'id, owner_id, kind, name, institution, last4, wallet_name, credit_limit_cents, statement_day, payment_due_day, visibility';
 
-const toAccount = (row: AccountRow): Account =>
+export const toAccount = (row: AccountRow): Account =>
   compact({
     id: row.id,
     ownerId: row.owner_id,
@@ -53,7 +53,7 @@ export class SupabaseAccountRepository implements AccountRepository {
   async list(): Promise<Result<Account[], DataError>> {
     const { data, error } = await this.context.client
       .from('accounts')
-      .select(COLUMNS)
+      .select(ACCOUNT_COLUMNS)
       .is('archived_at', null)
       .order('created_at');
     if (error) return err(toDataError(error));
@@ -66,7 +66,7 @@ export class SupabaseAccountRepository implements AccountRepository {
     const { data, error } = await this.context.client
       .from('accounts')
       .insert({ ...toRow(input), household_id: householdId.value })
-      .select(COLUMNS)
+      .select(ACCOUNT_COLUMNS)
       .single();
     if (error) return err(toDataError(error));
     return ok(toAccount(data as AccountRow));
@@ -77,7 +77,7 @@ export class SupabaseAccountRepository implements AccountRepository {
       .from('accounts')
       .update(toRow(input))
       .eq('id', id)
-      .select(COLUMNS)
+      .select(ACCOUNT_COLUMNS)
       .single();
     if (error) return err(toDataError(error));
     return ok(toAccount(data as AccountRow));

@@ -27,6 +27,10 @@ export const iconPaths = {
   wallet: 'M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4zM4 7V6a2 2 0 0 1 2-2h10M15 13.5h2',
   couple:
     'M9 4.5a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7zM2.5 20a6.5 6.5 0 0 1 13 0M17 6.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5zM17 14.5a5 5 0 0 1 4.5 5',
+  gift: 'M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7C10 3 7 3.5 7 5.5S10 7 12 7zM12 7c2-4 5-3.5 5-1.5S14 7 12 7z',
+  calendar:
+    'M5 5h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM4 10h16M8 3v4M16 3v4',
+  repeat: 'M4 12a7 7 0 0 1 12-5l2 2M18 4v5h-5M20 12a7 7 0 0 1-12 5l-2-2M6 20v-5h5',
 } as const;
 
 export type IconName = keyof typeof iconPaths;

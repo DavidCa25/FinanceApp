@@ -1,7 +1,6 @@
 import {
   type CategoryId,
   categorizeMerchant,
-  type DomainError,
   domainError,
   err,
   type Money,
@@ -11,6 +10,7 @@ import {
 } from '@nido/domain';
 import type { Clock } from '../shared/clock';
 import type { DataError } from '../shared/errors';
+import { authenticateIngestToken, type IngestError, type TokenOwner } from './ingest-auth';
 
 /** Lo que manda el Atajo «Al pagar con Apple Pay». */
 export interface ApplePayPayload {
@@ -23,12 +23,6 @@ export interface ApplePayPayload {
   readonly latitude?: number;
   readonly longitude?: number;
   readonly locationLabel?: string;
-}
-
-export interface TokenOwner {
-  readonly tokenId: string;
-  readonly userId: string;
-  readonly householdId: string;
 }
 
 export interface PendingTransactionDraft {
@@ -65,9 +59,6 @@ export interface IngestPorts {
   readonly clock: Clock;
 }
 
-export type IngestErrorCode = 'INVALID_TOKEN' | 'INVALID_PAYLOAD';
-export type IngestError = DomainError<IngestErrorCode> | DataError;
-
 const MAX_MERCHANT_LENGTH = 120;
 const UNKNOWN_MERCHANT = 'Compra con Apple Pay';
 
@@ -97,11 +88,9 @@ export class IngestApplePayPayment {
     token: string,
     payload: ApplePayPayload,
   ): Promise<Result<{ transactionId: string }, IngestError>> {
-    const owner = await this.ports.findTokenOwner(await this.ports.hashToken(token));
+    const owner = await authenticateIngestToken(this.ports, token);
     if (!owner.ok) return owner;
-    if (!owner.value) return err(domainError('INVALID_TOKEN', 'El atajo no está autorizado.'));
-    const { householdId, userId, tokenId } = owner.value;
-    await this.ports.markTokenUsed(tokenId, this.ports.clock.now());
+    const { householdId, userId } = owner.value;
 
     const amount = parseMoneyText(payload.amount);
     if (!amount.ok || amount.value.cents <= 0) {

@@ -53,7 +53,7 @@ describe('bandeja', () => {
   test('confirma con un toque y queda vacía', async () => {
     const ports = createTestPorts();
     await seedPending(ports, 'Starbucks Reforma', 89);
-    await renderWithApp(<InboxScreen onOpenTransaction={jest.fn()} />, ports);
+    await renderWithApp(<InboxScreen onOpenTransaction={jest.fn()} onTeach={jest.fn()} />, ports);
     expect(await screen.findByText('Starbucks Reforma')).toBeTruthy();
     expect(screen.getByText('Apple Pay')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Correcto' }));
@@ -65,7 +65,7 @@ describe('bandeja', () => {
     const ports = createTestPorts();
     const pending = await seedPending(ports, 'OXXO', 62);
     const onOpen = jest.fn();
-    await renderWithApp(<InboxScreen onOpenTransaction={onOpen} />, ports);
+    await renderWithApp(<InboxScreen onOpenTransaction={onOpen} onTeach={jest.fn()} />, ports);
     await fireEvent.press(await screen.findByRole('button', { name: 'Cambiar' }));
     expect(onOpen).toHaveBeenCalledWith(pending.id);
   });
@@ -95,6 +95,69 @@ describe('detalle', () => {
       categoryId: 'groceries',
       split: 'proportional',
     });
+    // La corrección se aprende: la próxima compra en Superama ya llega como «Súper».
+    expect(ports.capture.categories).toEqual([
+      { merchantKey: 'superama', categoryId: 'groceries' },
+    ]);
+  });
+});
+
+describe('bandeja: duplicados y avisos por enseñar', () => {
+  test('«Es el mismo» descarta el posible duplicado', async () => {
+    const ports = createTestPorts();
+    const pending = await seedPending(ports, 'Google Cloud', 850);
+    const index = ports.transactions.items.findIndex((item) => item.id === pending.id);
+    ports.transactions.items[index] = {
+      ...pending,
+      source: 'email',
+      capture: { cardLast4: '8507', originalAmount: null, possibleDuplicateOf: 'tx-otro' },
+    };
+    await renderWithApp(<InboxScreen onOpenTransaction={jest.fn()} onTeach={jest.fn()} />, ports);
+    expect(await screen.findByText('¿Duplicado?')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Es el mismo' }));
+    expect(await screen.findByText('Todo al día')).toBeTruthy();
+    expect(ports.transactions.items[index]?.status).toBe('discarded');
+  });
+
+  test('una compra en dólares pide poner el monto en pesos', async () => {
+    const ports = createTestPorts();
+    const pending = await seedPending(ports, 'Holiday Inn', 2.46);
+    ports.transactions.items[0] = {
+      ...pending,
+      capture: {
+        cardLast4: '1234',
+        originalAmount: { cents: 246, currency: 'USD' },
+        possibleDuplicateOf: null,
+      },
+    };
+    const onOpen = jest.fn();
+    await renderWithApp(<InboxScreen onOpenTransaction={onOpen} onTeach={jest.fn()} />, ports);
+    expect(await screen.findByText('USD 2.46 · confirma el monto en pesos')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Poner monto en pesos' }));
+    expect(onOpen).toHaveBeenCalledWith(pending.id);
+  });
+
+  test('los avisos no reconocidos aparecen para enseñarlos o descartarlos', async () => {
+    const ports = createTestPorts();
+    ports.capture.events.push({
+      id: 'e1',
+      channel: 'notification',
+      source: 'Plata',
+      message: 'Plata. Gastaste $120.00 - CINEPOLIS',
+      receivedAt: new Date('2026-12-06T10:00:00'),
+      status: 'unrecognized',
+      transactionId: null,
+    });
+    const onTeach = jest.fn();
+    await renderWithApp(<InboxScreen onOpenTransaction={jest.fn()} onTeach={onTeach} />, ports);
+    expect(await screen.findByText('Plata. Gastaste $120.00 - CINEPOLIS')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Enseñar formato' }));
+    expect(onTeach).toHaveBeenCalledWith('e1');
+    await fireEvent.press(screen.getByRole('button', { name: 'No es un gasto' }));
+    await waitFor(() =>
+      expect(screen.queryByText('Plata. Gastaste $120.00 - CINEPOLIS')).toBeNull(),
+    );
+    expect(ports.capture.events[0]?.status).toBe('ignored');
   });
 });
 

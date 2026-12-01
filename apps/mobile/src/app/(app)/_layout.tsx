@@ -15,7 +15,14 @@ const HOUSEHOLD_SCREENS = [
   'presupuesto',
   'pareja',
   'ajustes',
-  'atajo',
+  'fuentes',
+  'ensenar/[id]',
+  'avisos',
+  'reglas',
+  'msi',
+  'suscripciones',
+  'cumpleanos',
+  'calendario',
 ] as const;
 
 /**

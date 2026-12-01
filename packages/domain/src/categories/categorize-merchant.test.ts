@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { categorizeMerchant } from './categorize-merchant';
+import { categorizeMerchant, categorizeWithLearned } from './categorize-merchant';
 
 describe('categorizeMerchant', () => {
   it.each([
@@ -19,5 +19,13 @@ describe('categorizeMerchant', () => {
 
   it('devuelve null si no reconoce el comercio', () => {
     expect(categorizeMerchant('Tienda Doña Mary')).toBeNull();
+  });
+});
+
+describe('categorizeWithLearned', () => {
+  it('lo aprendido del hogar gana sobre las reglas generales', () => {
+    const learned = [{ merchantKey: 'oxxo reforma', categoryId: 'groceries' as const }];
+    expect(categorizeWithLearned('OXXO REFORMA 123', learned)).toBe('groceries');
+    expect(categorizeWithLearned('OXXO CENTRO', learned)).toBe('small-spend');
   });
 });

@@ -39,12 +39,12 @@ const MAX_NAME_LENGTH = 60;
 const sumMoney = (amounts: readonly Money[]): Money =>
   amounts.reduce((total, amount) => total.add(amount), Money.zero());
 
-const expensesIn = (transactions: readonly Transaction[]): Money =>
-  sumMoney(
-    transactions
-      .filter((transaction) => transaction.kind === 'expense')
-      .map((transaction) => transaction.amount),
-  );
+/** Gasto neto: compras menos devoluciones. */
+const expensesIn = (transactions: readonly Transaction[]): Money => {
+  const total = (kind: Transaction['kind']) =>
+    sumMoney(transactions.filter((t) => t.kind === kind).map((t) => t.amount));
+  return total('expense').subtract(total('refund'));
+};
 
 const periodBounds = (period: PayPeriod): { from: Date; to: Date } => ({
   from: new Date(`${period.range.start.toISO()}T00:00:00`),

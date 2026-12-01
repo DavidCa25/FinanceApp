@@ -1,13 +1,38 @@
 import {
   type BudgetConcept,
   CalendarDate,
+  type CategoryId,
   domainError,
   err,
+  type LearnedCategory,
   Money,
   ok,
   type Result,
 } from '@nido/domain';
 import type { Account, AccountInput, AccountRepository } from '../accounts/account';
+import type {
+  CaptureRepository,
+  LearnedTemplate,
+  NewLearnedTemplate,
+  UnrecognizedEvent,
+} from '../capture/capture';
+import type {
+  AlertItem,
+  AlertRepository,
+  CalendarLinkRepository,
+  InstallmentInput,
+  InstallmentRecord,
+  InstallmentRepository,
+  Person,
+  PersonInput,
+  PersonRepository,
+  PushSubscriptionInput,
+  PushSubscriptionRepository,
+  RuleSettings,
+  RuleSettingsRepository,
+  SubscriptionDecision,
+  SubscriptionDecisionRepository,
+} from '../control/control';
 import type {
   Household,
   HouseholdError,
@@ -117,6 +142,72 @@ export class InMemoryTransactionRepository implements TransactionRepository {
       if (current) this.items[index] = { ...current, status };
     }
     return ok(undefined);
+  }
+
+  async clearDuplicateFlag(id: string): Promise<Result<void, DataError>> {
+    const index = this.items.findIndex((t) => t.id === id);
+    const current = this.items[index];
+    if (!current) return err(notFound('Movimiento'));
+    if (current.capture) {
+      this.items[index] = {
+        ...current,
+        capture: { ...current.capture, possibleDuplicateOf: null },
+      };
+    }
+    return ok(undefined);
+  }
+}
+
+export class InMemoryCaptureRepository implements CaptureRepository {
+  readonly events: Array<UnrecognizedEvent & { status: string; transactionId: string | null }> = [];
+  readonly templates: LearnedTemplate[] = [];
+  readonly categories: LearnedCategory[] = [];
+
+  async listUnrecognized(): Promise<Result<UnrecognizedEvent[], DataError>> {
+    return ok(this.events.filter((event) => event.status === 'unrecognized'));
+  }
+
+  async markEvent(
+    id: string,
+    status: 'processed' | 'ignored',
+    transactionId: string | null,
+  ): Promise<Result<void, DataError>> {
+    const event = this.events.find((candidate) => candidate.id === id);
+    if (!event) return err(notFound('Aviso'));
+    event.status = status;
+    event.transactionId = transactionId;
+    return ok(undefined);
+  }
+
+  async saveTemplate(template: NewLearnedTemplate): Promise<Result<LearnedTemplate, DataError>> {
+    const saved = { ...template, id: nextId('tpl') };
+    this.templates.push(saved);
+    return ok(saved);
+  }
+
+  async listTemplates(): Promise<Result<LearnedTemplate[], DataError>> {
+    return ok([...this.templates]);
+  }
+
+  async deleteTemplate(id: string): Promise<Result<void, DataError>> {
+    const index = this.templates.findIndex((template) => template.id === id);
+    if (index >= 0) this.templates.splice(index, 1);
+    return ok(undefined);
+  }
+
+  async learnCategory(
+    merchantKey: string,
+    categoryId: CategoryId,
+  ): Promise<Result<void, DataError>> {
+    const index = this.categories.findIndex((rule) => rule.merchantKey === merchantKey);
+    const rule = { merchantKey, categoryId };
+    if (index >= 0) this.categories[index] = rule;
+    else this.categories.push(rule);
+    return ok(undefined);
+  }
+
+  async listLearnedCategories(): Promise<Result<LearnedCategory[], DataError>> {
+    return ok([...this.categories]);
   }
 }
 
@@ -338,3 +429,113 @@ export const pesos = (amount: number): Money => {
   if (!result.ok) throw new Error(result.error.message);
   return result.value;
 };
+
+export class InMemoryInstallmentRepository implements InstallmentRepository {
+  readonly items: InstallmentRecord[] = [];
+
+  async list(): Promise<Result<InstallmentRecord[], DataError>> {
+    return ok([...this.items]);
+  }
+
+  async create(input: InstallmentInput): Promise<Result<InstallmentRecord, DataError>> {
+    const record = { ...input, id: nextId('msi') };
+    this.items.push(record);
+    return ok(record);
+  }
+
+  async remove(id: string): Promise<Result<void, DataError>> {
+    const index = this.items.findIndex((item) => item.id === id);
+    if (index >= 0) this.items.splice(index, 1);
+    return ok(undefined);
+  }
+}
+
+export class InMemorySubscriptionDecisionRepository implements SubscriptionDecisionRepository {
+  readonly decisions = new Map<string, SubscriptionDecision>();
+
+  async list(): Promise<Result<ReadonlyMap<string, SubscriptionDecision>, DataError>> {
+    return ok(new Map(this.decisions));
+  }
+
+  async decide(
+    merchantKey: string,
+    decision: SubscriptionDecision,
+  ): Promise<Result<void, DataError>> {
+    this.decisions.set(merchantKey, decision);
+    return ok(undefined);
+  }
+}
+
+export class InMemoryAlertRepository implements AlertRepository {
+  readonly items: AlertItem[] = [];
+
+  async list(): Promise<Result<AlertItem[], DataError>> {
+    return ok([...this.items]);
+  }
+
+  async markRead(ids: readonly string[]): Promise<Result<void, DataError>> {
+    for (const [index, item] of this.items.entries()) {
+      if (ids.includes(item.id)) this.items[index] = { ...item, read: true };
+    }
+    return ok(undefined);
+  }
+}
+
+export class InMemoryRuleSettingsRepository implements RuleSettingsRepository {
+  settings: RuleSettings | null = null;
+
+  async get(): Promise<Result<RuleSettings | null, DataError>> {
+    return ok(this.settings);
+  }
+
+  async save(settings: RuleSettings): Promise<Result<void, DataError>> {
+    this.settings = settings;
+    return ok(undefined);
+  }
+}
+
+export class InMemoryPushSubscriptionRepository implements PushSubscriptionRepository {
+  readonly items: PushSubscriptionInput[] = [];
+
+  async save(subscription: PushSubscriptionInput): Promise<Result<void, DataError>> {
+    this.items.push(subscription);
+    return ok(undefined);
+  }
+
+  async remove(endpoint: string): Promise<Result<void, DataError>> {
+    const index = this.items.findIndex((item) => item.endpoint === endpoint);
+    if (index >= 0) this.items.splice(index, 1);
+    return ok(undefined);
+  }
+}
+
+export class InMemoryPersonRepository implements PersonRepository {
+  readonly items: Person[] = [];
+
+  async list(): Promise<Result<Person[], DataError>> {
+    return ok([...this.items]);
+  }
+
+  async save(input: PersonInput, id?: string): Promise<Result<Person, DataError>> {
+    const person = { ...input, id: id ?? nextId('person') };
+    const index = this.items.findIndex((item) => item.id === person.id);
+    if (index >= 0) this.items[index] = person;
+    else this.items.push(person);
+    return ok(person);
+  }
+
+  async remove(id: string): Promise<Result<void, DataError>> {
+    const index = this.items.findIndex((item) => item.id === id);
+    if (index >= 0) this.items.splice(index, 1);
+    return ok(undefined);
+  }
+}
+
+export class InMemoryCalendarLinkRepository implements CalendarLinkRepository {
+  created = 0;
+
+  async createToken(): Promise<Result<string, DataError>> {
+    this.created += 1;
+    return ok(`cal_${String(this.created).padStart(48, '0')}`);
+  }
+}

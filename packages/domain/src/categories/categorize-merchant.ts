@@ -1,3 +1,4 @@
+import { merchantKey } from '../capture/text-similarity';
 import type { CategoryId } from './category';
 
 /** Regla de categorización: si el comercio coincide con el patrón, se sugiere la categoría. */
@@ -63,3 +64,19 @@ export const categorizeMerchant = (
   merchant: string,
   rules: readonly CategorizationRule[] = DEFAULT_CATEGORIZATION_RULES,
 ): CategoryId | null => rules.find((rule) => rule.pattern.test(merchant))?.categoryId ?? null;
+
+/** Categoría que el hogar eligió para un comercio (se aprende al corregir en la bandeja). */
+export interface LearnedCategory {
+  readonly merchantKey: string;
+  readonly categoryId: CategoryId;
+}
+
+/** Primero lo aprendido del hogar; si no hay, las reglas generales. */
+export const categorizeWithLearned = (
+  merchant: string,
+  learned: readonly LearnedCategory[],
+): CategoryId | null => {
+  const key = merchantKey(merchant);
+  const match = key ? learned.find((rule) => rule.merchantKey === key) : undefined;
+  return match?.categoryId ?? categorizeMerchant(merchant);
+};

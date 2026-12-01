@@ -5,10 +5,16 @@ const ROUTES: Record<MoreDestination, string> = {
   accounts: '/tarjetas',
   movements: '/movimientos',
   incomes: '/ingresos',
+  installments: '/msi',
+  subscriptions: '/suscripciones',
   budget: '/presupuesto',
   goals: '/metas',
+  birthdays: '/cumpleanos',
+  alerts: '/avisos',
+  rules: '/reglas',
   partner: '/pareja',
-  shortcuts: '/atajo',
+  sources: '/fuentes',
+  calendar: '/calendario',
   settings: '/ajustes',
 };
 

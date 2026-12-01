@@ -49,6 +49,11 @@ export const useInboxActions = () => {
       mutationFn: (id: string) => unwrap(transactions.discard.execute(id)),
       onSuccess,
     }),
+    resolveDuplicate: useMutation({
+      mutationFn: ({ id, isSameCharge }: { id: string; isSameCharge: boolean }) =>
+        unwrap(transactions.resolveDuplicate.execute(id, isSameCharge)),
+      onSuccess,
+    }),
   };
 };
 

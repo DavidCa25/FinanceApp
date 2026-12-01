@@ -1,0 +1,145 @@
+import { RunAlertsJob } from '@nido/application';
+import {
+  createSupabaseAlertsJobPorts,
+  createSystemClock,
+  createVapidKeyStore,
+} from '@nido/infrastructure';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createServerApp } from '../src/composition';
+
+/** Captura, avisos y calendario contra el Supabase local. Se omite sin variables SUPABASE_TEST_*. */
+const url = process.env.SUPABASE_TEST_URL ?? '';
+const publishableKey = process.env.SUPABASE_TEST_PUBLISHABLE_KEY ?? '';
+const secretKey = process.env.SUPABASE_TEST_SECRET_KEY ?? '';
+const hasLocalSupabase = Boolean(url && publishableKey && secretKey);
+
+describe.skipIf(!hasLocalSupabase)('captura y avisos contra Supabase local', () => {
+  const email = `captura-${Date.now()}@test.mx`;
+  const password = 'prueba-segura-123';
+  let admin: SupabaseClient;
+  let user: SupabaseClient;
+  let userId = '';
+  let householdId = '';
+  let token = '';
+  const app = () => createServerApp({ supabaseUrl: url, serviceKey: secretKey });
+  const post = (path: string, body: unknown) =>
+    app().request(path, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+
+  beforeAll(async () => {
+    admin = createClient(url, secretKey, { auth: { persistSession: false } });
+    const created = await admin.auth.admin.createUser({ email, password, email_confirm: true });
+    if (created.error) throw created.error;
+    userId = created.data.user.id;
+    user = createClient(url, publishableKey, { auth: { persistSession: false } });
+    const signIn = await user.auth.signInWithPassword({ email, password });
+    if (signIn.error) throw signIn.error;
+    const household = await user.rpc('create_household', { p_name: 'Casa' });
+    if (household.error) throw household.error;
+    householdId = household.data as string;
+    const card = await user.from('accounts').insert({
+      household_id: householdId,
+      kind: 'credit',
+      name: 'Stori',
+      last4: '8507',
+      credit_limit_cents: 1_000_000,
+      statement_day: 1,
+    });
+    if (card.error) throw card.error;
+    const issued = await user.rpc('create_ingest_token', { p_name: 'iPhone' });
+    if (issued.error) throw issued.error;
+    token = issued.data as string;
+  });
+
+  afterAll(async () => {
+    if (userId) await admin.auth.admin.deleteUser(userId);
+  });
+
+  it('notificación → pendiente con su tarjeta; repetida → no se duplica', async () => {
+    const body = {
+      app: 'Stori',
+      body: 'Compra por $850.00 en PAYU *GOOGLE CLOUD con tu tarjeta terminación 8507',
+    };
+    const first = await post('/api/ingest/notification', body);
+    expect(first.status).toBe(201);
+    const { transactionId } = (await first.json()) as { transactionId: string };
+    const again = await post('/api/ingest/notification', body);
+    expect(await again.json()).toEqual({ status: 'duplicate', transactionId });
+
+    const pending = await user
+      .from('transactions')
+      .select('merchant, card_last4, account_id, status, source');
+    expect(pending.data).toHaveLength(1);
+    expect(pending.data?.[0]).toMatchObject({
+      merchant: 'PAYU *GOOGLE CLOUD',
+      card_last4: '8507',
+      status: 'pending',
+      source: 'notification',
+    });
+    expect(pending.data?.[0]?.account_id).not.toBeNull();
+  });
+
+  it('lo no reconocido le aparece a su dueño para enseñar el formato', async () => {
+    await post('/api/ingest/notification', {
+      app: 'Plata',
+      body: 'Plata: gastaste 120.00 MXN en CINEPOLIS',
+    });
+    const events = await user
+      .from('raw_events')
+      .select('status, source, message')
+      .eq('status', 'unrecognized');
+    expect(events.data).toEqual([
+      {
+        status: 'unrecognized',
+        source: 'Plata',
+        message: 'Plata: gastaste 120.00 MXN en CINEPOLIS',
+      },
+    ]);
+  });
+
+  it('la tarea de avisos guarda el aviso una sola vez por periodo', async () => {
+    await user.from('transactions').update({ status: 'confirmed' }).eq('status', 'pending');
+    await user.from('rule_settings').upsert({ household_id: householdId, card_limit_percent: 5 });
+    const clock = createSystemClock();
+    const ports = createSupabaseAlertsJobPorts(admin, clock, {
+      pushSubject: url,
+      vapidKeys: createVapidKeyStore(admin),
+    });
+    const job = new RunAlertsJob(ports);
+    const first = await job.execute();
+    expect(first.ok && first.value.newAlerts).toBeGreaterThanOrEqual(1);
+    const second = await job.execute();
+    expect(second.ok && second.value.newAlerts).toBe(0);
+    const alerts = await user
+      .from('alerts')
+      .select('rule_id, title')
+      .eq('rule_id', 'card-near-limit');
+    expect(alerts.data?.[0]?.title).toBe('Stori al 9 % del límite');
+  });
+
+  it('las llaves de push se generan una vez y la llave pública se puede pedir', async () => {
+    const response = await app().request('/api/push/public-key');
+    const { publicKey } = (await response.json()) as { publicKey: string };
+    expect(publicKey).toMatch(/^[A-Za-z0-9_-]{87}$/);
+    const again = (await (await app().request('/api/push/public-key')).json()) as {
+      publicKey: string;
+    };
+    expect(again.publicKey).toBe(publicKey);
+  });
+
+  it('el calendario de iCloud responde con la liga privada', async () => {
+    await user
+      .from('people')
+      .insert({ household_id: householdId, name: 'Mamá', birth_month: 5, birth_day: 10 });
+    const link = await user.rpc('create_calendar_token');
+    const response = await app().request(`/api/calendar/${link.data as string}.ics`);
+    expect(response.status).toBe(200);
+    const ics = await response.text();
+    expect(ics).toContain('SUMMARY:🎂 Mamá');
+    expect(ics).toContain('SUMMARY:💰 Día de pago');
+  });
+});

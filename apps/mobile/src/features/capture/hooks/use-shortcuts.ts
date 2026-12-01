@@ -27,4 +27,5 @@ export const useShortcutActions = () => {
   };
 };
 
-export const useApplePayEndpoint = () => useContainer().config.applePayEndpoint;
+/** Base de la API a la que apuntan los atajos. */
+export const useApiUrl = () => useContainer().config.apiUrl;

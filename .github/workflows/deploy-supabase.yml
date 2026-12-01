@@ -1,6 +1,7 @@
 name: Desplegar Supabase
 
-# Al fusionar en main: aplica migraciones pendientes y publica la Edge Function `api`.
+# Al fusionar en main: aplica migraciones pendientes, publica la Edge Function `api`
+# y le dice a la tarea programada (pg_cron) a qué URL llamar.
 on:
   push:
     branches: [main]
@@ -10,6 +11,7 @@ on:
       - packages/domain/**
       - packages/application/**
       - packages/infrastructure/**
+      - supabase/**
       - .github/workflows/deploy-supabase.yml
   workflow_dispatch:
 
@@ -44,3 +46,7 @@ jobs:
         run: pnpm build:api
       - name: Publicar Edge Function
         run: npx supabase functions deploy api --no-verify-jwt --use-api --yes
+      - name: Conectar la tarea de avisos (pg_cron) con la API
+        run: >-
+          npx supabase db query --remote --yes
+          "select private.configure_jobs('https://${SUPABASE_PROJECT_REF}.supabase.co/functions/v1/api')"

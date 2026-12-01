@@ -107,9 +107,64 @@ La rama de producción es `main`. Con «Preview builds» activado, cada rama rec
 
 Abre la URL en Safari › Compartir › **Agregar a pantalla de inicio**.
 
-## Atajo de Apple Pay
+## Fuentes y atajos (captura automática)
 
-1. En Nido: Más › Atajo de Apple Pay › **Crear token** y cópialo (solo se muestra una vez).
-2. En la app Atajos del iPhone: Automatización › Nueva › **Transacción** (Wallet) › elige tus tarjetas › Ejecutar inmediatamente.
-3. Acción **Obtener contenido de URL** hacia la dirección que muestra Nido, método `POST`, encabezado `Authorization: Bearer <token>` y cuerpo JSON con `amount` (Importe), `merchant` (Comerciante) y `card` (Tarjeta).
-4. Cada pago aparece en la Bandeja como pendiente; solo lo confirmas.
+Todo se conecta con la app **Atajos** del iPhone, sin Mac y sin costo. En Nido: Más › **Fuentes y atajos** › crea la clave de tu iPhone y sigue la guía de cada fuente (la URL y el cuerpo de cada una aparecen ahí).
+
+| Fuente                             | Disparador de Atajos                                 | Ruta                   |
+| ---------------------------------- | ---------------------------------------------------- | ---------------------- |
+| Notificación del banco (iOS 26)    | «Notificación» de la app del banco                   | `/ingest/notification` |
+| Apple Pay                          | «Transacción» (Wallet)                               | `/ingest/apple-pay`    |
+| Captura de pantalla de movimientos | «Captura de pantalla» + «Extraer texto de la imagen» | `/ingest/screenshot`   |
+| Ticket                             | Atajo «Tomar foto» + «Extraer texto de la imagen»    | `/ingest/receipt`      |
+| Estado de cuenta (PDF)             | Hoja de Compartir + «Obtener texto del PDF»          | `/ingest/statement`    |
+| SMS                                | «Mensaje» que contenga «compra» o «cargo»            | `/ingest/sms`          |
+| Correo                             | Google Apps Script (abajo)                           | `/ingest/email`        |
+
+Todas usan el encabezado `Authorization: Bearer <tu clave>`.
+
+**El sistema aprende solo.** Si llega un aviso con un formato que no conocemos, aparece en la Bandeja en «Avisos por enseñar». Tocas el monto y el comercio una vez y Nido aprende ese formato para todo el hogar: los avisos parecidos que esperaban pasan a la bandeja y los siguientes llegan solos. Lo mismo con las categorías: si corriges una, el comercio queda aprendido.
+
+**Sin duplicados.** Si el mismo cargo llega por Apple Pay y por la notificación (o la captura, o el estado de cuenta), se registra una sola vez. Si hay duda, la bandeja pregunta «¿Duplicado?».
+
+### Correo a Nido (Google Apps Script)
+
+1. En Gmail crea un filtro que ponga la etiqueta `Nido` a los correos de compra (PayPal, Stori…).
+2. En [script.google.com](https://script.google.com) crea un proyecto y pega:
+
+```js
+const NIDO_URL = 'https://<tu-proyecto>.supabase.co/functions/v1/api/ingest/email';
+const NIDO_KEY = 'nido_...'; // tu clave de Fuentes y atajos
+
+function enviarANido() {
+  const label = GmailApp.getUserLabelByName('Nido');
+  const done = GmailApp.getUserLabelByName('Nido/enviado') || GmailApp.createLabel('Nido/enviado');
+  for (const thread of label.getThreads(0, 20)) {
+    for (const message of thread.getMessages()) {
+      UrlFetchApp.fetch(NIDO_URL, {
+        method: 'post',
+        contentType: 'application/json',
+        headers: { Authorization: 'Bearer ' + NIDO_KEY },
+        payload: JSON.stringify({
+          from: message.getFrom(),
+          subject: message.getSubject(),
+          body: message.getPlainBody(),
+        }),
+      });
+    }
+    thread.removeLabel(label).addLabel(done);
+  }
+}
+```
+
+3. Disparadores › Agregar › `enviarANido`, basado en tiempo, cada 15 minutos.
+
+## Avisos
+
+Cada 15 minutos (`pg_cron`) Nido revisa las reglas de cada hogar: crédito arriba del 30 % del ingreso por tarjeta, tarjeta al 70 % del límite, gastos hormiga sobre el tope, MSI arriba del 20 % del ingreso, demasiadas suscripciones del mismo tipo y pagos de tarjeta próximos. Los umbrales se ajustan en Más › Reglas de avisos.
+
+Para recibirlos como notificación en el iPhone: abre Nido desde la pantalla de inicio (no desde Safari) › Más › Avisos › **Activar avisos**. Las llaves de Web Push se generan solas la primera vez; no hay que configurar nada.
+
+## Calendario de iCloud
+
+Más › Calendario de iCloud › **Crear liga** › Agregar al calendario. Incluye quincenas, pagos de tarjeta, metas e hitos, y cumpleaños. Se actualiza solo cada pocas horas.
