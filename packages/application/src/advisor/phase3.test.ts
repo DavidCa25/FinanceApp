@@ -6,6 +6,7 @@ import {
   FixedClock,
   InMemoryAccountRepository,
   InMemoryAnnualExpenseRepository,
+  InMemoryBudgetRepository,
   InMemoryHouseholdRepository,
   InMemoryIncomeRepository,
   InMemoryInstallmentRepository,
@@ -13,6 +14,7 @@ import {
   InMemoryLoanRepository,
   InMemoryNetWorthHistoryRepository,
   InMemoryPayScheduleRepository,
+  InMemoryPersonRepository,
   InMemoryRuleSettingsRepository,
   InMemorySettlementRepository,
   InMemorySubscriptionDecisionRepository,
@@ -62,6 +64,7 @@ const buildRepos = () => ({
   investments: new InMemoryInvestmentRepository(),
   loans: new InMemoryLoanRepository(),
   categories: new StaticCategoryRepository(),
+  budget: new InMemoryBudgetRepository(),
   clock,
 });
 
@@ -100,9 +103,12 @@ describe('planeación', () => {
     const repos = buildRepos();
     const annual = new InMemoryAnnualExpenseRepository();
     await annual.save({ name: 'Predial', amount: pesos(2_400), month: 1, day: 31 });
-    const plan = await new GetAnnualPlan({ annual, schedules: repos.schedules, clock }).execute(
-      'user-1',
-    );
+    const plan = await new GetAnnualPlan({
+      annual,
+      schedules: repos.schedules,
+      people: new InMemoryPersonRepository(),
+      clock,
+    }).execute('user-1');
     expect(plan.ok && plan.value.plans[0]?.paydaysLeft).toBe(4);
     expect(plan.ok && plan.value.perPaydayTotal.cents).toBe(60_000);
 
@@ -242,6 +248,8 @@ describe('tarea diaria', () => {
       installments: [],
       settings: null,
       decisions: new Map(),
+      budget: {},
+      categoryConcepts: new Map(),
       investedTotal: pesos(1_000),
       loansNet: pesos(0),
       categoryNames: new Map(),

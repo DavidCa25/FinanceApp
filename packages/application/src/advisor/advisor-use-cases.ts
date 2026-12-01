@@ -21,7 +21,11 @@ import type {
 } from '../control/control';
 import type { LoanRepository } from '../couple/couple';
 import type { HouseholdRepository } from '../household/household';
-import type { IncomeRepository, PayScheduleRepository } from '../planning/planning';
+import type {
+  BudgetRepository,
+  IncomeRepository,
+  PayScheduleRepository,
+} from '../planning/planning';
 import type { Clock } from '../shared/clock';
 import type { DataError } from '../shared/errors';
 import type { CategoryRepository, TransactionRepository } from '../transactions/transaction';
@@ -45,6 +49,7 @@ export interface AdvisorRepositories {
   readonly investments: InvestmentRepository;
   readonly loans: LoanRepository;
   readonly categories: CategoryRepository;
+  readonly budget: BudgetRepository;
   readonly clock: Clock;
 }
 
@@ -65,6 +70,7 @@ export const loadAdvisorData = async (
     investments,
     loans,
     categories,
+    budget,
   ] = await Promise.all([
     repos.households.findMine(),
     repos.schedules.listHousehold(),
@@ -77,6 +83,7 @@ export const loadAdvisorData = async (
     repos.investments.list(),
     repos.loans.list(),
     repos.categories.list(),
+    repos.budget.getAllocations(),
   ]);
   if (!household.ok) return household;
   if (!schedules.ok) return schedules;
@@ -89,6 +96,7 @@ export const loadAdvisorData = async (
   if (!investments.ok) return investments;
   if (!loans.ok) return loans;
   if (!categories.ok) return categories;
+  if (!budget.ok) return budget;
   const today = repos.clock.today();
   return ok({
     householdId: household.value?.id ?? '',
@@ -103,6 +111,7 @@ export const loadAdvisorData = async (
       categoryId: transaction.categoryId,
       accountId: transaction.accountId,
       kind: transaction.kind,
+      transferAccountId: transaction.transferAccountId ?? null,
     })),
     installments: installments.value,
     settings: settings.value,
@@ -115,6 +124,8 @@ export const loadAdvisorData = async (
     categoryNames: new Map<CategoryId, string>(
       categories.value.map((category) => [category.id, category.name]),
     ),
+    budget: budget.value,
+    categoryConcepts: new Map(categories.value.map((category) => [category.id, category.concept])),
   });
 };
 

@@ -75,3 +75,15 @@ export const budgetProgress = (
       overspent: spentAmount.compareTo(assignedAmount) > 0,
     };
   });
+
+/** Nombre de cada concepto para mostrarlo (avisos, reportes). */
+export const CONCEPT_LABEL: Readonly<Record<BudgetConcept, string>> = {
+  fixed: 'Fijos',
+  variable: 'Variables',
+  savings: 'Ahorro',
+  investment: 'Inversión',
+  vacation: 'Vacaciones',
+  fun: 'Diversión',
+  health: 'Salud',
+  gifts: 'Regalos',
+};

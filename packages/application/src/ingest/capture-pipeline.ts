@@ -6,6 +6,7 @@ import {
   type ChargeFingerprint,
   type ChargeKind,
   categorizeWithLearned,
+  detectInstallments,
   domainError,
   err,
   findDuplicate,
@@ -45,7 +46,9 @@ export interface CapturedChargeDraft {
   readonly householdId: string;
   readonly userId: string;
   readonly accountId: string | null;
-  readonly kind: 'expense' | 'refund';
+  readonly kind: 'expense' | 'refund' | 'transfer';
+  /** Transferencias: cuenta a la que llegó el dinero (ej. el pago de una tarjeta). */
+  readonly transferAccountId: string | null;
   readonly amount: Money;
   readonly merchant: string;
   readonly categoryId: CategoryId | null;
@@ -80,7 +83,7 @@ export interface CapturePorts extends IngestTokenPorts {
     householdId: string,
     userId: string,
     last4: string,
-  ) => Promise<Result<string | null, DataError>>;
+  ) => Promise<Result<MatchedAccount | null, DataError>>;
   /** Cargos recientes del hogar (para no registrar dos veces el mismo). */
   readonly recentCharges: (
     householdId: string,
@@ -89,6 +92,12 @@ export interface CapturePorts extends IngestTokenPorts {
   ) => Promise<Result<ChargeFingerprint[], DataError>>;
   readonly createCapturedCharge: (draft: CapturedChargeDraft) => Promise<Result<string, DataError>>;
   readonly saveRawEvent: (event: RawEventRecord) => Promise<Result<void, DataError>>;
+  /** Guarda los MSI detectados (sin repetir) y devuelve cuántos eran nuevos. */
+  readonly saveDetectedInstallments: (
+    householdId: string,
+    userId: string,
+    installments: readonly DetectedInstallmentDraft[],
+  ) => Promise<Result<number, DataError>>;
 }
 
 export interface BankMessagePayload {
@@ -117,6 +126,21 @@ export type CaptureOutcome =
 export interface ListingOutcome {
   readonly created: number;
   readonly duplicates: number;
+  /** Compras a meses encontradas en el estado de cuenta y agregadas a MSI. */
+  readonly installments: number;
+}
+
+/** Cuenta encontrada por su terminación: si es de crédito, un pago hacia ella es transferencia. */
+export interface MatchedAccount {
+  readonly id: string;
+  readonly isCredit: boolean;
+}
+
+export interface DetectedInstallmentDraft {
+  readonly description: string;
+  readonly total: Money;
+  readonly months: number;
+  readonly firstPayment: CalendarDate;
 }
 
 const DEDUPE_LOOKBACK_DAYS = 3;
@@ -201,15 +225,17 @@ export class CapturePipeline {
     const event = this.eventBase(owner.value, payload.channel, payload.source, text, {
       ...payload,
     });
-    if (charges.length === 0) {
+    if (charges.length === 0 && detectInstallments(text).length === 0) {
       const saved = await this.ports.saveRawEvent({
         ...event,
         status: 'unrecognized',
         error: 'No encontramos movimientos en el texto.',
       });
-      return saved.ok ? ok({ created: 0, duplicates: 0 }) : saved;
+      return saved.ok ? ok({ created: 0, duplicates: 0, installments: 0 }) : saved;
     }
 
+    const installments = await this.saveInstallments(owner.value, payload, text);
+    if (!installments.ok) return installments;
     let created = 0;
     let duplicates = 0;
     for (const charge of charges) {
@@ -222,7 +248,26 @@ export class CapturePipeline {
       if (outcome.value.status === 'pending') created += 1;
       else duplicates += 1;
     }
-    return ok({ created, duplicates });
+    return ok({ created, duplicates, installments: installments.value });
+  }
+
+  /** En un estado de cuenta, los renglones «3 de 12» se vuelven planes de MSI (sin repetir). */
+  private async saveInstallments(
+    owner: TokenOwner,
+    payload: ListingPayload,
+    text: string,
+  ): Promise<Result<number, DataError>> {
+    if (payload.channel !== 'statement') return ok(0);
+    const statementMonth = this.ports.clock.today();
+    const drafts = detectInstallments(text).map((item) => ({
+      description: item.description,
+      total: item.monthlyPayment.multiply(item.months),
+      months: item.months,
+      firstPayment: statementMonth.addMonths(1 - item.paymentNumber),
+    }));
+    return drafts.length === 0
+      ? ok(0)
+      : this.ports.saveDetectedInstallments(owner.householdId, owner.userId, drafts);
   }
 
   async ingestReceipt(
@@ -302,7 +347,12 @@ export class CapturePipeline {
       : ok(null);
     if (!account.ok) return account;
 
-    const kind = charge.kind === 'refund' ? 'refund' : 'expense';
+    const kind =
+      charge.kind === 'refund' ? 'refund' : charge.kind === 'transfer' ? 'transfer' : 'expense';
+    // Un pago que llega a una tarjeta de crédito es transferencia hacia ella; si no, sale de esa cuenta.
+    const paysCard = kind === 'transfer' && account.value?.isCredit === true;
+    const accountId = paysCard ? null : (account.value?.id ?? null);
+    const transferAccountId = paysCard ? (account.value?.id ?? null) : null;
     const recent = await this.ports.recentCharges(
       householdId,
       new Date(occurredAt.getTime() - DEDUPE_LOOKBACK_DAYS * MILLISECONDS_PER_DAY),
@@ -314,7 +364,7 @@ export class CapturePipeline {
         id: 'candidate',
         amount: charge.amount,
         occurredAtMs: occurredAt.getTime(),
-        accountId: account.value,
+        accountId: account.value?.id ?? null,
         cardLast4: charge.cardLast4,
         merchant,
       },
@@ -336,11 +386,12 @@ export class CapturePipeline {
     const created = await this.ports.createCapturedCharge({
       householdId,
       userId,
-      accountId: account.value,
+      accountId,
+      transferAccountId,
       kind,
       amount: charge.amount,
       merchant,
-      categoryId: kind === 'refund' ? null : categorizeWithLearned(merchant, learned.value),
+      categoryId: kind === 'expense' ? categorizeWithLearned(merchant, learned.value) : null,
       occurredAt,
       source: sourceFor(channel),
       cardLast4: charge.cardLast4,

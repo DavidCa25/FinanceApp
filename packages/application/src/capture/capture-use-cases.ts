@@ -85,12 +85,13 @@ export class TeachMessageFormat {
       const parsed = this.parseWith(template, candidate);
       if (!parsed) continue;
       const created = await this.transactions.create({
-        kind: parsed.kind === 'refund' ? 'refund' : 'expense',
+        kind:
+          parsed.kind === 'refund' ? 'refund' : parsed.kind === 'transfer' ? 'transfer' : 'expense',
         amount: parsed.amount,
         occurredAt: candidate.receivedAt,
         merchant: parsed.merchant,
         categoryId:
-          parsed.kind === 'refund' ? null : categorizeWithLearned(parsed.merchant, learned.value),
+          parsed.kind === 'charge' ? categorizeWithLearned(parsed.merchant, learned.value) : null,
         accountId: null,
         note: null,
         status: 'pending',
