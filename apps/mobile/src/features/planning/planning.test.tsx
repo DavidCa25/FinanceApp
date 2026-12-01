@@ -1,6 +1,7 @@
 import { pesos } from '@nido/application/testing';
 import { CalendarDate } from '@nido/domain';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { chooseOption } from '@/test/choose-option';
 import { createTestPorts, renderWithApp, type TestPorts } from '@/test/test-container';
 import { BudgetScreen } from './screens/budget-screen';
 import { GoalDetailScreen } from './screens/goal-detail-screen';
@@ -160,7 +161,7 @@ describe('editar un ingreso', () => {
     await renderWithApp(<IncomeScreen onBack={jest.fn()} />, ports);
     await fireEvent.press(await screen.findByRole('button', { name: 'Editar' }));
     expect(screen.getByText('Editar Sueldo')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('radio', { name: 'Al mes' }));
+    await chooseOption('¿Cómo es ese monto?', 'Al mes');
     await fireEvent.press(screen.getByRole('button', { name: 'Guardar cambios' }));
     await waitFor(() => expect(ports.incomes.items[0]?.amount.toPesos()).toBe(6_750));
     expect(ports.incomes.items).toHaveLength(1);

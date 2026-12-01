@@ -2,7 +2,7 @@ import type { Account, AccountInput, AccountKind, AccountVisibility } from '@nid
 import { Money } from '@nido/domain';
 import {
   Button,
-  ChipGroup,
+  OptionPicker,
   PaymentCard,
   Screen,
   ScreenHeader,
@@ -130,7 +130,7 @@ function CardLook({
         {...(form.last4 ? { last4: form.last4 } : {})}
         {...(photo.data ? { imageUrl: photo.data } : {})}
       />
-      <ChipGroup
+      <OptionPicker
         accessibilityLabel={strings.form.style}
         options={styleOptions}
         value={style.id}
@@ -194,7 +194,7 @@ function AccountForm({
         <Text variant="label" tone="textSecondary">
           {strings.form.kind}
         </Text>
-        <ChipGroup
+        <OptionPicker
           accessibilityLabel={strings.form.kind}
           options={kindOptions}
           value={form.kind}
@@ -276,7 +276,7 @@ function AccountForm({
         <Text variant="label" tone="textSecondary">
           {strings.form.visibility}
         </Text>
-        <ChipGroup
+        <OptionPicker
           accessibilityLabel={strings.form.visibility}
           options={visibilityOptions}
           value={form.visibility}

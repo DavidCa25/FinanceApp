@@ -9,11 +9,11 @@ import {
 } from '@nido/domain';
 import {
   Button,
-  ChipGroup,
   DateField,
   formatCurrency,
   ListRow,
   MoneyText,
+  OptionPicker,
   Screen,
   ScreenHeader,
   Section,
@@ -75,7 +75,7 @@ function PayScheduleForm() {
             {strings.income.defaultSchedule}
           </Text>
         ) : null}
-        <ChipGroup
+        <OptionPicker
           accessibilityLabel={strings.income.frequency}
           options={frequencyOptions}
           value={frequency}
@@ -190,7 +190,7 @@ function IncomeForm({
           inputMode="decimal"
         />
         {frequency !== 'monthly' ? (
-          <ChipGroup
+          <OptionPicker
             accessibilityLabel={strings.income.basis}
             options={[
               { value: 'monthly', label: strings.income.basisMonthly },
@@ -205,7 +205,7 @@ function IncomeForm({
             {strings.income.willReceive(formatCurrency(perPayday.cents), period)}
           </Text>
         ) : null}
-        <ChipGroup
+        <OptionPicker
           accessibilityLabel={strings.income.kind}
           options={[
             { value: 'fixed', label: strings.income.fixedKind },

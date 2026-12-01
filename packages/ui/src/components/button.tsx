@@ -1,6 +1,7 @@
 import { ActivityIndicator, Pressable, type PressableProps, StyleSheet } from 'react-native';
 import { Icon } from '../primitives/icon';
 import type { IconName } from '../primitives/icon-paths';
+import { glassEffect } from '../primitives/material-effects';
 import { Stack } from '../primitives/stack';
 import { Text, type TextTone } from '../primitives/text';
 import { type Theme, useThemedStyles } from '../theme';
@@ -33,15 +34,24 @@ const createStyles = (theme: Theme) =>
     base: {
       minHeight: Math.max(LARGE_BUTTON_HEIGHT, minTouchTarget),
       paddingHorizontal: theme.spacing.lg,
-      borderRadius: theme.radii.lg,
+      borderRadius: theme.materials.radius.button,
       alignItems: 'center',
       justifyContent: 'center',
+      borderWidth: 1,
+      borderColor: 'transparent',
     },
-    primary: { backgroundColor: theme.colors.accent },
+    primary: { backgroundColor: theme.materials.primary, ...glassEffect(theme.materials) },
     inverse: { backgroundColor: theme.colors.inverse },
-    secondary: { backgroundColor: theme.colors.surfaceRaised },
+    secondary: {
+      backgroundColor: theme.materials.fill,
+      borderColor: theme.materials.stroke,
+      ...glassEffect(theme.materials),
+    },
     ghost: { backgroundColor: 'transparent' },
-    danger: { backgroundColor: theme.colors.dangerSurface },
+    danger: {
+      backgroundColor: theme.colors.dangerSurface,
+      borderColor: theme.colors.dangerSurface,
+    },
     fullWidth: { alignSelf: 'stretch' },
   });
 

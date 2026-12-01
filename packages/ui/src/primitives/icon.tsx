@@ -7,6 +7,8 @@ export interface IconProps {
   readonly name: IconName;
   readonly size?: number;
   readonly tone?: keyof ColorRoles;
+  /** Color exacto (ej. el de una categoría); tiene prioridad sobre `tone`. */
+  readonly color?: string;
   /** Si se omite, el ícono es decorativo y se oculta a lectores de pantalla. */
   readonly accessibilityLabel?: string;
 }
@@ -19,6 +21,7 @@ export function Icon({
   name,
   size = DEFAULT_ICON_SIZE,
   tone = 'textPrimary',
+  color,
   accessibilityLabel,
 }: IconProps) {
   const { colors } = useTheme();
@@ -29,7 +32,7 @@ export function Icon({
       height={size}
       viewBox="0 0 24 24"
       fill="none"
-      stroke={colors[tone]}
+      stroke={color ?? colors[tone]}
       strokeWidth={STROKE_WIDTH}
       strokeLinecap="round"
       strokeLinejoin="round"

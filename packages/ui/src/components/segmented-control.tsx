@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet } from 'react-native';
 import { Icon } from '../primitives/icon';
 import type { IconName } from '../primitives/icon-paths';
+import { glassEffect } from '../primitives/material-effects';
 import { Stack } from '../primitives/stack';
 import { Text } from '../primitives/text';
 import { type Theme, useThemedStyles } from '../theme';
@@ -19,24 +20,38 @@ export interface SegmentedControlProps<Value extends string> {
   readonly accessibilityLabel: string;
 }
 
+const SEGMENT_GAP = 2;
+
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
     track: {
       flexDirection: 'row',
       padding: theme.spacing.xxs,
-      borderRadius: theme.radii.md,
-      backgroundColor: theme.colors.surface,
+      gap: SEGMENT_GAP,
+      borderRadius: theme.materials.radius.control,
+      backgroundColor: theme.materials.fill,
       borderWidth: 1,
-      borderColor: theme.colors.border,
+      borderColor: theme.materials.stroke,
+      ...glassEffect(theme.materials),
     },
     segment: {
       flex: 1,
+      minWidth: 0,
       minHeight: minTouchTarget - theme.spacing.xxs,
-      borderRadius: theme.radii.sm,
+      paddingHorizontal: theme.spacing.xs,
+      borderRadius: theme.materials.radius.control - theme.spacing.xxs,
+      borderWidth: 1,
+      borderColor: 'transparent',
       alignItems: 'center',
       justifyContent: 'center',
     },
-    selected: { backgroundColor: theme.colors.inverse },
+    label: { flexShrink: 1 },
+    selected: {
+      backgroundColor: theme.materials.selected,
+      ...(theme.materials.highlight
+        ? { borderColor: theme.materials.stroke, ...glassEffect(theme.materials) }
+        : {}),
+    },
   });
 
 export function SegmentedControl<Value extends string>({
@@ -54,7 +69,7 @@ export function SegmentedControl<Value extends string>({
     >
       {options.map((option) => {
         const selected = option.value === value;
-        const tone = selected ? 'onInverse' : 'textSecondary';
+        const tone = selected ? 'onSelected' : 'textSecondary';
         return (
           <Pressable
             key={option.value}
@@ -65,7 +80,7 @@ export function SegmentedControl<Value extends string>({
           >
             <Stack direction="row" gap="xxs" align="center">
               {option.icon ? <Icon name={option.icon} size={18} tone={tone} /> : null}
-              <Text variant="bodyStrong" tone={tone}>
+              <Text variant="control" tone={tone} numberOfLines={1} style={styles.label}>
                 {option.label}
               </Text>
             </Stack>

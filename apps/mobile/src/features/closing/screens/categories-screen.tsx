@@ -2,15 +2,15 @@ import type { Category } from '@nido/application';
 import type { BudgetConcept } from '@nido/domain';
 import {
   Button,
-  Chip,
-  ChipGroup,
   ConfirmButton,
   ListRow,
+  OptionPicker,
   Screen,
   ScreenHeader,
   Section,
   Stack,
   Surface,
+  Switch,
   Text,
   TextField,
 } from '@nido/ui';
@@ -51,17 +51,13 @@ function CategoryForm({
         <Text variant="label" tone="textSecondary">
           {strings.categories.concept}
         </Text>
-        <ChipGroup
+        <OptionPicker
           accessibilityLabel={strings.categories.concept}
           options={conceptOptions}
           value={concept}
           onChange={setConcept}
         />
-        <Chip
-          label={strings.categories.smallSpend}
-          selected={smallSpend}
-          onPress={() => setSmallSpend((value) => !value)}
-        />
+        <Switch label={strings.categories.smallSpend} value={smallSpend} onChange={setSmallSpend} />
         {create.error ? (
           <Text tone="danger" accessibilityRole="alert">
             {errorMessage(create.error)}

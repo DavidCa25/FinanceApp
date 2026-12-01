@@ -53,6 +53,8 @@ export const strings = {
     check: (text: string) => `✓ Debes ver: ${text}`,
     copyUrl: 'Copiar URL',
     copyPrompt: 'Copiar texto',
+    copyScript: 'Copiar script',
+    scriptTitle: 'Script para Google Apps Script',
     copied: '¡Copiado!',
     fields: 'Campos del JSON (escríbelos tal cual)',
     header: (key: string, value: string) => `Encabezado: ${key} = ${value}`,

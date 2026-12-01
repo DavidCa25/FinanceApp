@@ -2,8 +2,8 @@ import type { Goal } from '@nido/application';
 import { CalendarDate, Money } from '@nido/domain';
 import {
   Button,
-  ChipGroup,
   DateField,
+  OptionPicker,
   Screen,
   ScreenHeader,
   Section,
@@ -125,7 +125,7 @@ function GoalForm({
         <Text variant="label" tone="textSecondary">
           {strings.goalForm.scope}
         </Text>
-        <ChipGroup
+        <OptionPicker
           accessibilityLabel={strings.goalForm.scope}
           options={[
             { value: 'shared', label: strings.goals.shared },

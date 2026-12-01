@@ -2,12 +2,12 @@ import { isBirthdayGift } from '@nido/application';
 import type { AnnualExpense, AnnualExpensePlan } from '@nido/domain';
 import {
   Button,
-  ChipGroup,
   ConfirmButton,
   EmptyState,
   formatCurrency,
   ListRow,
   MoneyText,
+  OptionPicker,
   Screen,
   ScreenHeader,
   Section,
@@ -59,7 +59,7 @@ function AnnualExpenseForm({
             onChangeText={setAmount}
             inputMode="decimal"
           />
-          <ChipGroup
+          <OptionPicker
             accessibilityLabel={strings.annual.month}
             options={monthOptions}
             value={month}

@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet } from 'react-native';
 import { Icon } from '../primitives/icon';
 import type { IconName } from '../primitives/icon-paths';
+import { glassEffect } from '../primitives/material-effects';
 import { type Theme, useThemedStyles } from '../theme';
 import { minTouchTarget } from '../tokens/scale';
 
@@ -16,11 +17,17 @@ const createStyles = (theme: Theme) =>
     base: {
       width: minTouchTarget,
       height: minTouchTarget,
-      borderRadius: theme.radii.md,
+      // Cristal: círculo; Premium: cuadro redondeado (el radio del botón, con tope en un círculo).
+      borderRadius: Math.min(theme.materials.radius.button, minTouchTarget / 2),
       alignItems: 'center',
       justifyContent: 'center',
     },
-    surface: { backgroundColor: theme.colors.surface },
+    surface: {
+      backgroundColor: theme.materials.fill,
+      borderWidth: 1,
+      borderColor: theme.materials.stroke,
+      ...glassEffect(theme.materials),
+    },
     inverse: { backgroundColor: theme.colors.inverse },
     accent: { backgroundColor: theme.colors.accent },
   });

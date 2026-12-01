@@ -3,19 +3,19 @@ import { CalendarDate } from '@nido/domain';
 import {
   Badge,
   Button,
-  Chip,
-  ChipGroup,
   ConfirmButton,
   DateField,
   EmptyState,
   formatCurrency,
   ListRow,
   MoneyText,
+  OptionPicker,
   Screen,
   ScreenHeader,
   Section,
   Stack,
   Surface,
+  Switch,
   Text,
   TextField,
 } from '@nido/ui';
@@ -157,7 +157,7 @@ function LoanForm({ loan, onDone }: { readonly loan?: LoanRecord; readonly onDon
     <Section title={loan ? strings.loans.editTitle(loan.counterparty) : strings.loans.addTitle}>
       <Surface padding="md">
         <Stack gap="sm">
-          <ChipGroup
+          <OptionPicker
             accessibilityLabel={strings.loans.direction}
             options={directionOptions}
             value={direction}
@@ -176,11 +176,7 @@ function LoanForm({ loan, onDone }: { readonly loan?: LoanRecord; readonly onDon
             inputMode="decimal"
           />
           <DateField label={strings.loans.dueDate} value={dueDate} onChange={setDueDate} />
-          <Chip
-            label={strings.loans.private}
-            selected={isPrivate}
-            onPress={() => setIsPrivate((value) => !value)}
-          />
+          <Switch label={strings.loans.private} value={isPrivate} onChange={setIsPrivate} />
           {save.error ? (
             <Text tone="danger" accessibilityRole="alert">
               {errorMessage(save.error)}

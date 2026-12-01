@@ -1,5 +1,6 @@
 import { pesos } from '@nido/application/testing';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { chooseOption } from '@/test/choose-option';
 import { createTestPorts, renderWithApp, type TestPorts } from '@/test/test-container';
 import { InboxScreen } from './screens/inbox-screen';
 import { MovementsScreen } from './screens/movements-screen';
@@ -85,7 +86,8 @@ describe('detalle', () => {
     });
     const onDone = jest.fn();
     await renderWithApp(<TransactionDetailScreen id={pending.id} onDone={onDone} />, ports);
-    await fireEvent.press(await screen.findByRole('radio', { name: 'Súper' }));
+    await screen.findByLabelText('Monto');
+    await chooseOption('Categoría', 'Súper');
     await fireEvent.press(screen.getByRole('radio', { name: 'Proporcional' }));
     expect(await screen.findByText('A tu pareja le toca $400')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Confirmar' }));

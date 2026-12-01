@@ -2,13 +2,13 @@ import type { InstallmentRecord } from '@nido/application';
 import { CalendarDate, Money, simulateInstallment } from '@nido/domain';
 import {
   Button,
-  ChipGroup,
   ConfirmButton,
   DateField,
   EmptyState,
   formatCurrency,
   ListRow,
   MoneyText,
+  OptionPicker,
   ProgressBar,
   Screen,
   ScreenHeader,
@@ -104,7 +104,7 @@ function InstallmentForm({
             onChangeText={setTotal}
             inputMode="decimal"
           />
-          <ChipGroup
+          <OptionPicker
             accessibilityLabel={strings.installments.months}
             options={monthOptionsFor(record?.months)}
             value={months}
@@ -153,7 +153,7 @@ function Simulator({ today }: { readonly today: CalendarDate }) {
             onChangeText={setPrice}
             inputMode="decimal"
           />
-          <ChipGroup
+          <OptionPicker
             accessibilityLabel={strings.installments.months}
             options={monthOptions}
             value={months}

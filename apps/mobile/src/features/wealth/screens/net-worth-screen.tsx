@@ -2,11 +2,11 @@ import type { Investment, InvestmentKind } from '@nido/application';
 import {
   BarList,
   Button,
-  ChipGroup,
   ConfirmButton,
   formatCurrency,
   ListRow,
   MoneyText,
+  OptionPicker,
   Screen,
   ScreenHeader,
   Section,
@@ -53,7 +53,7 @@ function InvestmentForm({
             value={name}
             onChangeText={setName}
           />
-          <ChipGroup
+          <OptionPicker
             accessibilityLabel={strings.netWorth.kind}
             options={investmentKindOptions}
             value={kind}

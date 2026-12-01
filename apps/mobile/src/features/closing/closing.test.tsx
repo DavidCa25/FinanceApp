@@ -3,6 +3,7 @@ import { domainError, err } from '@nido/domain';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { ProjectDetailScreen, ProjectsScreen } from '@/features/projects';
 import { QuickEntryScreen } from '@/features/transactions';
+import { chooseOption } from '@/test/choose-option';
 import { createTestPorts, renderWithApp } from '@/test/test-container';
 import { CategoriesScreen } from './screens/categories-screen';
 import { DebtsScreen } from './screens/debts-screen';
@@ -150,12 +151,27 @@ describe('corregir proyectos y categorías', () => {
     await renderWithApp(<CategoriesScreen onBack={jest.fn()} />, ports);
     await fireEvent.press(await screen.findByRole('button', { name: 'Editar' }));
     expect(screen.getByText('Editar Gasolina')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('radio', { name: 'Fijos' }));
+    await chooseOption('Cuenta en el presupuesto como', 'Fijos');
     await fireEvent.press(screen.getByRole('button', { name: 'Guardar cambios' }));
     await waitFor(() =>
       expect(ports.categories.categories.find((item) => item.name === 'Gasolina')?.concept).toBe(
         'fixed',
       ),
     );
+  });
+});
+
+describe('controles nuevos', () => {
+  test('«Es gasto hormiga» es un interruptor', async () => {
+    const ports = createTestPorts();
+    await renderWithApp(<CategoriesScreen onBack={jest.fn()} />, ports);
+    const toggle = await screen.findByRole('switch', { name: 'Es gasto hormiga' });
+    expect(toggle.props.accessibilityState).toMatchObject({ checked: false });
+    await fireEvent.press(toggle);
+    expect(
+      screen.getByRole('switch', { name: 'Es gasto hormiga' }).props.accessibilityState,
+    ).toMatchObject({
+      checked: true,
+    });
   });
 });

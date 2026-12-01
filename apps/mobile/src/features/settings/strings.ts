@@ -1,5 +1,11 @@
 export const strings = {
   theme: { label: 'Tema', system: 'Sistema', light: 'Claro', dark: 'Oscuro' },
+  visualStyle: {
+    label: 'Estilo visual',
+    premium: 'Premium',
+    glass: 'Cristal',
+    hint: 'Premium: tinta y verde, sólido y firme. Cristal: translúcido, al estilo de iOS.',
+  },
   more: {
     title: 'Más',
     money: 'Dinero',

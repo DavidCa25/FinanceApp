@@ -44,6 +44,13 @@ export const typography = {
     lineHeight: 22,
     letterSpacing: 0,
   },
+  /** Texto de controles compactos (segmentados): cabe «Transferencia» en un iPhone. */
+  control: {
+    fontFamily: fontFamilies.bodySemibold,
+    fontSize: 14,
+    lineHeight: 20,
+    letterSpacing: 0,
+  },
   caption: { fontFamily: fontFamilies.body, fontSize: 12, lineHeight: 16, letterSpacing: 0 },
   label: { fontFamily: fontFamilies.bodySemibold, fontSize: 12, lineHeight: 16, letterSpacing: 1 },
 } as const;

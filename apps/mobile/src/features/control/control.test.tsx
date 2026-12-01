@@ -1,6 +1,7 @@
 import { pesos } from '@nido/application/testing';
 import { CalendarDate } from '@nido/domain';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { chooseOption } from '@/test/choose-option';
 import { createTestPorts, renderWithApp, type TestPorts } from '@/test/test-container';
 import { AlertsScreen } from './screens/alerts-screen';
 import { BirthdaysScreen } from './screens/birthdays-screen';
@@ -118,13 +119,6 @@ describe('cumpleaños y calendario', () => {
   });
 });
 
-/** El simulador de MSI va antes que el formulario: se toma el último elemento. */
-const lastOf = <T,>(items: readonly T[]): T => {
-  const last = items.at(-1);
-  if (last === undefined) throw new Error('no se encontró el elemento');
-  return last;
-};
-
 describe('corregir MSI y cumpleaños', () => {
   test('corrige el total y los meses de una compra a MSI', async () => {
     const ports = createTestPorts();
@@ -140,7 +134,7 @@ describe('corregir MSI y cumpleaños', () => {
     await fireEvent.press(await screen.findByRole('button', { name: 'Editar' }));
     expect(screen.getByText('Editar Pantalla')).toBeTruthy();
     await fireEvent.changeText(screen.getByLabelText('Total de la compra ($)'), '9,000');
-    await fireEvent.press(lastOf(screen.getAllByRole('radio', { name: '6 MSI' })));
+    await chooseOption('Meses', '6 MSI', 'last');
     await fireEvent.press(screen.getByRole('button', { name: 'Guardar cambios' }));
     await waitFor(() => expect(ports.installments.items[0]?.months).toBe(6));
     expect(ports.installments.items[0]?.total.toPesos()).toBe(9_000);

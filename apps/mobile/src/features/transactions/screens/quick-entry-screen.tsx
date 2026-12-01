@@ -3,10 +3,10 @@ import type { CategoryId, SplitMode } from '@nido/domain';
 import {
   applyKeypadKey,
   Button,
-  ChipGroup,
   formatCurrency,
   IconButton,
   NumericKeypad,
+  OptionPicker,
   Screen,
   SegmentedControl,
   Stack,
@@ -17,6 +17,7 @@ import { useMemo, useState } from 'react';
 import { useAccountsOverview } from '@/features/accounts/hooks/use-accounts';
 import { useProjects } from '@/features/projects/hooks/use-projects';
 import { errorMessage } from '@/shared/data/result-query';
+import { categoryOptions } from '../category-appearance';
 import { useCategories, useQuickEntry } from '../hooks/use-transactions';
 import { splitOptions, strings, visibilityOptions } from '../strings';
 
@@ -41,13 +42,13 @@ export function QuickEntryScreen({ onDone }: { readonly onDone: () => void }) {
   const [split, setSplit] = useState<SplitMode>('personal');
   const [visibility, setVisibility] = useState<'shared' | 'private'>('shared');
 
-  const categoryOptions = useMemo(
+  const categoryChoices = useMemo(
     () =>
-      (categories.data ?? [])
-        .filter((category) =>
+      categoryOptions(
+        (categories.data ?? []).filter((category) =>
           kind === 'income' ? category.id === 'income' : category.id !== 'income',
-        )
-        .map((category) => ({ value: category.id, label: category.name })),
+        ),
+      ),
     [categories.data, kind],
   );
   const accountOptions = [
@@ -101,18 +102,20 @@ export function QuickEntryScreen({ onDone }: { readonly onDone: () => void }) {
 
   return (
     <Screen>
-      <Stack direction="row" align="center" justify="space-between">
+      <Stack direction="row" align="center" gap="sm">
         <IconButton icon="close" accessibilityLabel={strings.quickEntry.close} onPress={onDone} />
-        <SegmentedControl
-          accessibilityLabel={strings.quickEntry.kindLabel}
-          value={kind}
-          onChange={setKind}
-          options={[
-            { value: 'expense', label: strings.quickEntry.expense },
-            { value: 'income', label: strings.quickEntry.income },
-            { value: 'transfer', label: strings.quickEntry.transfer },
-          ]}
-        />
+        <Stack fill>
+          <SegmentedControl
+            accessibilityLabel={strings.quickEntry.kindLabel}
+            value={kind}
+            onChange={setKind}
+            options={[
+              { value: 'expense', label: strings.quickEntry.expense },
+              { value: 'income', label: strings.quickEntry.income },
+              { value: 'transfer', label: strings.quickEntry.transfer },
+            ]}
+          />
+        </Stack>
       </Stack>
 
       <Text
@@ -134,9 +137,9 @@ export function QuickEntryScreen({ onDone }: { readonly onDone: () => void }) {
           <Text variant="label" tone="textSecondary">
             {strings.quickEntry.category}
           </Text>
-          <ChipGroup
+          <OptionPicker
             accessibilityLabel={strings.quickEntry.category}
-            options={categoryOptions}
+            options={categoryChoices}
             value={categoryId}
             onChange={setCategoryId}
           />
@@ -146,7 +149,7 @@ export function QuickEntryScreen({ onDone }: { readonly onDone: () => void }) {
         <Text variant="label" tone="textSecondary">
           {isTransfer ? strings.quickEntry.from : strings.quickEntry.account}
         </Text>
-        <ChipGroup
+        <OptionPicker
           accessibilityLabel={isTransfer ? strings.quickEntry.from : strings.quickEntry.account}
           options={accountOptions}
           value={accountId}
@@ -158,7 +161,7 @@ export function QuickEntryScreen({ onDone }: { readonly onDone: () => void }) {
           <Text variant="label" tone="textSecondary">
             {strings.quickEntry.to}
           </Text>
-          <ChipGroup
+          <OptionPicker
             accessibilityLabel={strings.quickEntry.to}
             options={destinationOptions}
             value={destinationId}
@@ -171,7 +174,7 @@ export function QuickEntryScreen({ onDone }: { readonly onDone: () => void }) {
           <Text variant="label" tone="textSecondary">
             {strings.quickEntry.project}
           </Text>
-          <ChipGroup
+          <OptionPicker
             accessibilityLabel={strings.quickEntry.project}
             options={projectOptions}
             value={projectId}
@@ -184,7 +187,7 @@ export function QuickEntryScreen({ onDone }: { readonly onDone: () => void }) {
           <Text variant="label" tone="textSecondary">
             {strings.quickEntry.split}
           </Text>
-          <ChipGroup
+          <OptionPicker
             accessibilityLabel={strings.quickEntry.split}
             options={splitOptions}
             value={split}
@@ -196,7 +199,7 @@ export function QuickEntryScreen({ onDone }: { readonly onDone: () => void }) {
         <Text variant="label" tone="textSecondary">
           {strings.quickEntry.visibility}
         </Text>
-        <ChipGroup
+        <OptionPicker
           accessibilityLabel={strings.quickEntry.visibility}
           options={visibilityOptions}
           value={visibility}

@@ -1,9 +1,8 @@
-import { Button, ListRow, Stack, Surface, Text } from '@nido/ui';
-import { useEffect, useState } from 'react';
+import { Button, Disclosure, ListRow, Stack, Surface, Text } from '@nido/ui';
+import { type ReactNode, useEffect, useState } from 'react';
 import { canCopy, copyText } from '@/shared/platform/clipboard';
 import {
   AUTHORIZATION_HEADER,
-  COMMON_TROUBLES,
   type GuideField,
   type GuideStage,
   type GuideTrouble,
@@ -32,10 +31,9 @@ function CopyButton({ label, text }: { readonly label: string; readonly text: st
   );
 }
 
-function StageBlock({ stage, number }: { readonly stage: GuideStage; readonly number: number }) {
+function StageSteps({ stage }: { readonly stage: GuideStage }) {
   return (
     <Stack gap="xs">
-      <Text variant="bodyStrong">{strings.guide.step(number, stage.title)}</Text>
       {stage.steps.map((step) => (
         <Text key={step}>{`• ${step}`}</Text>
       ))}
@@ -51,9 +49,6 @@ function StageBlock({ stage, number }: { readonly stage: GuideStage; readonly nu
 function FieldsTable({ fields }: { readonly fields: readonly GuideField[] }) {
   return (
     <Stack gap="xxs">
-      <Text variant="label" tone="textSecondary">
-        {strings.guide.fields}
-      </Text>
       {fields.map((field) => (
         <ListRow key={field.key} title={field.key} subtitle={field.value} />
       ))}
@@ -61,25 +56,35 @@ function FieldsTable({ fields }: { readonly fields: readonly GuideField[] }) {
   );
 }
 
-function AiPrompt({ prompt }: { readonly prompt: string }) {
+function CopyableText({
+  intro,
+  text,
+  copyLabel,
+}: {
+  readonly intro?: string;
+  readonly text: string;
+  readonly copyLabel: string;
+}) {
   return (
-    <Surface tone="raised" padding="md">
-      <Stack gap="xs">
-        <Text variant="bodyStrong">{strings.guide.aiTitle}</Text>
+    <Stack gap="xs">
+      {intro ? (
         <Text variant="caption" tone="textSecondary">
-          {strings.guide.aiBody}
+          {intro}
         </Text>
-        <Text selectable>{prompt}</Text>
-        <CopyButton label={strings.guide.copyPrompt} text={prompt} />
-      </Stack>
-    </Surface>
+      ) : null}
+      <Surface tone="raised" padding="sm">
+        <Text variant="caption" selectable>
+          {text}
+        </Text>
+      </Surface>
+      <CopyButton label={copyLabel} text={text} />
+    </Stack>
   );
 }
 
 function Troubles({ troubles }: { readonly troubles: readonly GuideTrouble[] }) {
   return (
-    <Stack gap="xs">
-      <Text variant="bodyStrong">{strings.guide.troubles}</Text>
+    <Stack gap="sm">
       {troubles.map((trouble) => (
         <Stack key={trouble.problem} gap="xxs">
           <Text variant="bodyStrong" tone="textSecondary">
@@ -92,7 +97,67 @@ function Troubles({ troubles }: { readonly troubles: readonly GuideTrouble[] }) 
   );
 }
 
-/** Una fuente de captura: guía por pasos, URL, campos, texto para Apple Intelligence y tropiezos. */
+interface GuideSection {
+  readonly id: string;
+  readonly title: string;
+  readonly content: ReactNode;
+}
+
+/** Las partes de una guía, cada una plegable: pasos, texto para Apple Intelligence, campos… */
+const sectionsOf = (guide: SourceGuide, url: string): GuideSection[] => [
+  ...(guide.aiPrompt
+    ? [
+        {
+          id: 'ai',
+          title: strings.guide.aiTitle,
+          content: (
+            <CopyableText
+              intro={strings.guide.aiBody}
+              text={guide.aiPrompt(url)}
+              copyLabel={strings.guide.copyPrompt}
+            />
+          ),
+        },
+      ]
+    : []),
+  ...guide.stages.map((stage, index) => ({
+    id: `stage-${index}`,
+    title: strings.guide.step(index + 1, stage.title),
+    content: <StageSteps stage={stage} />,
+  })),
+  ...(guide.script
+    ? [
+        {
+          id: 'script',
+          title: strings.guide.scriptTitle,
+          content: <CopyableText text={guide.script(url)} copyLabel={strings.guide.copyScript} />,
+        },
+      ]
+    : []),
+  ...(guide.fields.length > 0
+    ? [
+        {
+          id: 'fields',
+          title: strings.guide.fields,
+          content: <FieldsTable fields={guide.fields} />,
+        },
+      ]
+    : []),
+  ...(guide.troubles.length > 0
+    ? [
+        {
+          id: 'troubles',
+          title: strings.guide.troubles,
+          content: <Troubles troubles={guide.troubles} />,
+        },
+      ]
+    : []),
+];
+
+/**
+ * Una fuente de captura. Plegada muestra solo el título; abierta, la URL y cada parte de la
+ * guía como sección plegable, con una sola abierta a la vez para que la pantalla no crezca.
+ */
 export function SourceGuideCard({
   guide,
   apiUrl,
@@ -101,7 +166,9 @@ export function SourceGuideCard({
   readonly apiUrl: string;
 }) {
   const [open, setOpen] = useState(false);
+  const [openSection, setOpenSection] = useState<string | null>(null);
   const url = `${apiUrl}${guide.path}`;
+  const toggle = (id: string) => setOpenSection((current) => (current === id ? null : id));
   return (
     <Surface padding="md">
       <Stack gap="sm">
@@ -111,23 +178,27 @@ export function SourceGuideCard({
           onPress={() => setOpen((value) => !value)}
         />
         {open ? (
-          <Stack gap="md">
-            <Stack gap="xs">
-              <Text variant="label" tone="textSecondary">
-                {strings.sources.url}
-              </Text>
-              <Text selectable>{url}</Text>
-              <CopyButton label={strings.guide.copyUrl} text={url} />
-              <Text variant="caption" tone="textSecondary">
-                {strings.guide.header(AUTHORIZATION_HEADER.key, AUTHORIZATION_HEADER.value)}
-              </Text>
-            </Stack>
-            {guide.aiPrompt ? <AiPrompt prompt={guide.aiPrompt(url)} /> : null}
-            {guide.stages.map((stage, index) => (
-              <StageBlock key={stage.title} stage={stage} number={index + 1} />
+          <Stack gap="xs">
+            <Text variant="label" tone="textSecondary">
+              {strings.sources.url}
+            </Text>
+            <Text variant="caption" selectable>
+              {url}
+            </Text>
+            <CopyButton label={strings.guide.copyUrl} text={url} />
+            <Text variant="caption" tone="textSecondary">
+              {strings.guide.header(AUTHORIZATION_HEADER.key, AUTHORIZATION_HEADER.value)}
+            </Text>
+            {sectionsOf(guide, url).map((section) => (
+              <Disclosure
+                key={section.id}
+                title={section.title}
+                expanded={openSection === section.id}
+                onToggle={() => toggle(section.id)}
+              >
+                {section.content}
+              </Disclosure>
             ))}
-            <FieldsTable fields={guide.fields} />
-            <Troubles troubles={[...(guide.troubles ?? []), ...COMMON_TROUBLES]} />
           </Stack>
         ) : null}
       </Stack>

@@ -2,11 +2,11 @@ import type { DeductibleKind, Transaction, TransactionChanges } from '@nido/appl
 import type { CategoryId, SplitMode } from '@nido/domain';
 import {
   Button,
-  ChipGroup,
   ConfirmButton,
   DateField,
   formatCurrency,
   MoneyText,
+  OptionPicker,
   Screen,
   ScreenHeader,
   Stack,
@@ -23,6 +23,7 @@ import { errorMessage } from '@/shared/data/result-query';
 import { formatDayLabel, formatTime, toIsoDateInput, withIsoDate } from '@/shared/format/dates';
 import { mapsUrl } from '@/shared/format/maps-url';
 import { moneyFromInput } from '@/shared/format/money-input';
+import { categoryOptions } from '../category-appearance';
 import { ReceiptPhoto } from '../components/receipt-photo';
 import { useSplitPreview } from '../hooks/use-split-preview';
 import {
@@ -101,10 +102,7 @@ function TransactionEditor({
         ? confirm.mutate({ id: transaction.id, changes }, { onSuccess: onDone })
         : update.mutate({ id: transaction.id, changes }, { onSuccess: onDone });
 
-  const categoryOptions = (categories.data ?? []).map((category) => ({
-    value: category.id,
-    label: category.name,
-  }));
+  const categoryChoices = categoryOptions(categories.data ?? []);
 
   return (
     <Stack gap="md">
@@ -161,7 +159,7 @@ function TransactionEditor({
           <Text variant="label" tone="textSecondary">
             {strings.detail.account}
           </Text>
-          <ChipGroup
+          <OptionPicker
             accessibilityLabel={strings.detail.account}
             options={accountOptions}
             value={accountId}
@@ -173,9 +171,9 @@ function TransactionEditor({
         <Text variant="label" tone="textSecondary">
           {strings.quickEntry.category}
         </Text>
-        <ChipGroup
+        <OptionPicker
           accessibilityLabel={strings.quickEntry.category}
-          options={categoryOptions}
+          options={categoryChoices}
           value={categoryId}
           onChange={setCategoryId}
         />
@@ -185,7 +183,7 @@ function TransactionEditor({
           <Text variant="label" tone="textSecondary">
             {strings.quickEntry.split}
           </Text>
-          <ChipGroup
+          <OptionPicker
             accessibilityLabel={strings.quickEntry.split}
             options={splitOptions}
             value={split}
@@ -205,7 +203,7 @@ function TransactionEditor({
         <Text variant="label" tone="textSecondary">
           {strings.quickEntry.visibility}
         </Text>
-        <ChipGroup
+        <OptionPicker
           accessibilityLabel={strings.quickEntry.visibility}
           options={visibilityOptions}
           value={visibility}
@@ -214,7 +212,7 @@ function TransactionEditor({
         <Text variant="label" tone="textSecondary">
           {strings.detail.deductible}
         </Text>
-        <ChipGroup
+        <OptionPicker
           accessibilityLabel={strings.detail.deductible}
           options={deductibleOptions}
           value={deductible}
@@ -225,7 +223,7 @@ function TransactionEditor({
             <Text variant="label" tone="textSecondary">
               {strings.quickEntry.project}
             </Text>
-            <ChipGroup
+            <OptionPicker
               accessibilityLabel={strings.quickEntry.project}
               options={projectOptions}
               value={projectId}

@@ -1,4 +1,5 @@
 import { StyleSheet, TextInput, type TextInputProps } from 'react-native';
+import { glassEffect } from '../primitives/material-effects';
 import { Stack } from '../primitives/stack';
 import { Text } from '../primitives/text';
 import { type Theme, useTheme, useThemedStyles } from '../theme';
@@ -15,12 +16,13 @@ const createStyles = (theme: Theme) =>
     input: {
       minHeight: minTouchTarget + theme.spacing.xxs,
       paddingHorizontal: theme.spacing.md,
-      borderRadius: theme.radii.md,
+      borderRadius: theme.materials.radius.control,
       borderWidth: 1,
-      borderColor: theme.colors.border,
-      backgroundColor: theme.colors.surface,
+      borderColor: theme.materials.stroke,
+      backgroundColor: theme.materials.fill,
       color: theme.colors.textPrimary,
       ...theme.typography.body,
+      ...glassEffect(theme.materials),
     },
     invalid: { borderColor: theme.colors.danger },
   });

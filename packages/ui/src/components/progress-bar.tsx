@@ -16,7 +16,7 @@ const PERCENT = 100;
 
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
-    track: { backgroundColor: theme.colors.surfaceRaised, overflow: 'hidden' },
+    track: { backgroundColor: theme.materials.stroke, overflow: 'hidden' },
     accent: { backgroundColor: theme.colors.accent },
     inverse: { backgroundColor: theme.colors.inverse },
     danger: { backgroundColor: theme.colors.danger },

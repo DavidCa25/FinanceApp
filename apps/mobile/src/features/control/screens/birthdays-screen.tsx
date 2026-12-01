@@ -2,7 +2,6 @@ import type { Person } from '@nido/application';
 import { CalendarDate, Money } from '@nido/domain';
 import {
   Button,
-  Chip,
   ConfirmButton,
   DateField,
   EmptyState,
@@ -13,6 +12,7 @@ import {
   Section,
   Stack,
   Surface,
+  Switch,
   Text,
   TextField,
 } from '@nido/ui';
@@ -86,17 +86,9 @@ function PersonForm({
             onChangeText={setName}
           />
           <DateField label={strings.birthdays.date} value={date} onChange={setDate} />
-          <Stack direction="row" gap="xs" wrap>
-            <Chip
-              label={strings.birthdays.knowsYear}
-              selected={knowsYear}
-              onPress={() => setKnowsYear((value) => !value)}
-            />
-            <Chip
-              label={strings.birthdays.private}
-              selected={isPrivate}
-              onPress={() => setIsPrivate((value) => !value)}
-            />
+          <Stack gap="xxs">
+            <Switch label={strings.birthdays.knowsYear} value={knowsYear} onChange={setKnowsYear} />
+            <Switch label={strings.birthdays.private} value={isPrivate} onChange={setIsPrivate} />
           </Stack>
           <TextField
             label={strings.birthdays.relation}

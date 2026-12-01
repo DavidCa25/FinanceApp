@@ -2,6 +2,7 @@ import { pesos } from '@nido/application/testing';
 import { CalendarDate } from '@nido/domain';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { TransactionDetailScreen } from '@/features/transactions';
+import { chooseOption } from '@/test/choose-option';
 import { createTestPorts, renderWithApp } from '@/test/test-container';
 import { AguinaldoScreen } from './screens/aguinaldo-screen';
 import { AnnualScreen } from './screens/annual-screen';
@@ -57,7 +58,8 @@ describe('planeación', () => {
     if (!created.ok) throw new Error('mov');
     const onDone = jest.fn();
     await renderWithApp(<TransactionDetailScreen id={created.value.id} onDone={onDone} />, ports);
-    await fireEvent.press(await screen.findByRole('radio', { name: 'Dentista' }));
+    await screen.findByLabelText('Monto');
+    await chooseOption('Deducible de impuestos', 'Dentista');
     await fireEvent.press(screen.getByRole('button', { name: 'Guardar cambios' }));
     await renderWithApp(<DeductiblesScreen onBack={jest.fn()} />, ports);
     expect(await screen.findByText('Dentista · $800')).toBeTruthy();

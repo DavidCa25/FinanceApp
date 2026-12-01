@@ -1,4 +1,5 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { chooseOption } from '@/test/choose-option';
 import { createTestPorts, renderWithApp } from '@/test/test-container';
 import { AccountFormScreen } from './screens/account-form-screen';
 import { AccountsScreen } from './screens/accounts-screen';
@@ -62,7 +63,8 @@ describe('tarjetas', () => {
     if (!created.ok) throw new Error('seed');
     const onDone = jest.fn();
     await renderWithApp(<AccountFormScreen id={created.value.id} onDone={onDone} />, ports);
-    await fireEvent.press(await screen.findByRole('radio', { name: 'BBVA Oro' }));
+    await screen.findByLabelText('Nombre');
+    await chooseOption('Diseño', 'BBVA Oro');
     await fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
     await waitFor(() => expect(onDone).toHaveBeenCalled());
     expect(ports.accounts.items[0]).toMatchObject({
