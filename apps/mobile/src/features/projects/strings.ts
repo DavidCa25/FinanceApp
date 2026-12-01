@@ -19,5 +19,11 @@ export const strings = {
     noMovements: 'Aún no hay gastos en este proyecto. Elígelo al registrar uno.',
     goals: 'Metas del proyecto',
     archive: 'Archivar proyecto',
+    archiveQuestion:
+      '¿Archivar este proyecto? Sus gastos se conservan, pero ya no podrán elegirlo.',
+    archiveConfirm: 'Sí, archivar',
+    edit: 'Cambiar nombre o emoji',
+    saveChanges: 'Guardar cambios',
+    cancel: 'Cancelar',
   },
 } as const;

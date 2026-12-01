@@ -87,6 +87,14 @@ test('un pago con Apple Pay llega a la bandeja y se confirma con un toque', asyn
 
   await davidPage.goto('/movimientos');
   await expect(davidPage.getByText('STARBUCKS RFMA')).toBeVisible();
+
+  // Se corrige el comercio y el monto desde el detalle.
+  await davidPage.getByText('STARBUCKS RFMA').click();
+  await davidPage.getByLabel('Comercio o concepto').fill('Starbucks Reforma');
+  await davidPage.getByLabel('Monto', { exact: true }).fill('98');
+  await davidPage.getByRole('button', { name: 'Guardar cambios' }).click();
+  await expect(davidPage.getByText('Starbucks Reforma')).toBeVisible();
+  await expect(davidPage.getByText('STARBUCKS RFMA')).toHaveCount(0);
 });
 
 test('registro rápido: lo privado no lo ve la pareja', async () => {
@@ -104,7 +112,7 @@ test('registro rápido: lo privado no lo ve la pareja', async () => {
   await expect(davidPage.getByText('Regalo sorpresa')).toBeVisible();
 
   await parejaPage.goto('/movimientos');
-  await expect(parejaPage.getByText('STARBUCKS RFMA')).toBeVisible();
+  await expect(parejaPage.getByText('Starbucks Reforma')).toBeVisible();
   await expect(parejaPage.getByText('Regalo sorpresa')).toHaveCount(0);
 });
 

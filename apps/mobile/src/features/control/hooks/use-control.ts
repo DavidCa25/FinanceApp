@@ -31,7 +31,8 @@ export const useInstallmentActions = () => {
   const onSuccess = useInvalidate(queryKeys.installments);
   return {
     save: useMutation({
-      mutationFn: (input: InstallmentInput) => unwrap(control.saveInstallment.execute(input)),
+      mutationFn: ({ input, id }: { input: InstallmentInput; id?: string }) =>
+        unwrap(control.saveInstallment.execute(input, id)),
       onSuccess,
     }),
     remove: useMutation({
@@ -139,7 +140,8 @@ export const usePersonActions = () => {
   const onSuccess = useInvalidate(queryKeys.birthdays);
   return {
     save: useMutation({
-      mutationFn: (input: PersonInput) => unwrap(control.savePerson.execute(input)),
+      mutationFn: ({ input, id }: { input: PersonInput; id?: string }) =>
+        unwrap(control.savePerson.execute(input, id)),
       onSuccess,
     }),
     remove: useMutation({

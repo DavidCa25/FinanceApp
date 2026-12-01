@@ -131,6 +131,21 @@ end;
 $$;
 
 -- ---------------------------------------------------------------------------
+-- Corregir lo capturado: préstamos, abonos equivocados y acuerdos de la cita de dinero
+-- ---------------------------------------------------------------------------
+
+create policy "Cada quien corrige sus préstamos" on public.loans
+  for update to authenticated
+  using (created_by = (select auth.uid()))
+  with check (created_by = (select auth.uid()) and private.is_household_member(household_id));
+create policy "Cada quien deshace sus abonos" on public.loan_payments
+  for delete to authenticated using (created_by = (select auth.uid()));
+create policy "Miembros corrigen los acuerdos de su cita" on public.money_dates
+  for update to authenticated
+  using (private.is_household_member(household_id))
+  with check (private.is_household_member(household_id));
+
+-- ---------------------------------------------------------------------------
 -- Borrar mi cuenta: se va todo lo de la persona; el hogar se borra si se queda vacío
 -- ---------------------------------------------------------------------------
 

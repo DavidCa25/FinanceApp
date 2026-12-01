@@ -1,5 +1,5 @@
 import { domainError, err, ok } from '@nido/domain';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, test } from 'vitest';
 import type { DataError, QueuedEntry } from '../index';
 import { CreateProject, GetProjectDetail, ListProjects } from '../projects/project-use-cases';
 import type { Project, ProjectRepository } from '../projects/projects';
@@ -34,6 +34,15 @@ class MemoryProjects implements ProjectRepository {
   async create(input: Omit<Project, 'id'>) {
     const project = { ...input, id: `p${this.items.length + 1}` };
     this.items.push(project);
+    return ok(project);
+  }
+  async update(id: string, input: Omit<Project, 'id'>) {
+    const project = { ...input, id };
+    this.items.splice(
+      this.items.findIndex((item) => item.id === id),
+      1,
+      project,
+    );
     return ok(project);
   }
   async archive() {
@@ -268,5 +277,34 @@ describe('sin internet', () => {
     expect(transactions.items[0]?.occurredAt.toISOString()).toBe(
       new Date('2026-12-08T12:00:00').toISOString(),
     );
+  });
+});
+
+describe('corregir categorías propias', () => {
+  test('renombra y cambia el concepto de una categoría propia', async () => {
+    const categories = new StaticCategoryRepository();
+    const created = await new CreateCategory(categories).execute({
+      name: 'Juliette',
+      concept: 'variable',
+      isSmallSpend: false,
+    });
+    if (!created.ok) throw new Error('seed');
+    const updated = await new CreateCategory(categories).execute(
+      { name: 'Juliette (perrita)', concept: 'fixed', isSmallSpend: false },
+      created.value.id,
+    );
+    expect(updated.ok && updated.value).toMatchObject({
+      name: 'Juliette (perrita)',
+      concept: 'fixed',
+    });
+  });
+
+  test('no deja cambiar el catálogo general', async () => {
+    const categories = new StaticCategoryRepository();
+    const result = await new CreateCategory(categories).execute(
+      { name: 'Súper', concept: 'fixed', isSmallSpend: false },
+      'groceries',
+    );
+    expect(result.ok).toBe(false);
   });
 });

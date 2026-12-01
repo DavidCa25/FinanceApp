@@ -1,6 +1,8 @@
 import {
+  type CategoryId,
   type Debt,
   err,
+  isCustomCategoryId,
   loanStatus,
   Money,
   ok,
@@ -35,18 +37,26 @@ const NETWORK = 'NETWORK';
 
 // ----------------------------------------------------------------- Categorías propias
 
+/**
+ * Crea una categoría propia o corrige una existente (con `id`): nombre único en el hogar
+ * y solo las propias se pueden cambiar (el catálogo general es de todos).
+ */
 export class CreateCategory {
   constructor(private readonly categories: CategoryRepository) {}
 
-  async execute(input: NewCategory): Promise<Result<Category, DataError>> {
+  async execute(input: NewCategory, id?: CategoryId): Promise<Result<Category, DataError>> {
     const name = input.name.trim();
     if (!name) return err(validationError('Ponle nombre a la categoría.'));
+    if (id && !isCustomCategoryId(id))
+      return err(validationError('Solo se pueden cambiar sus categorías propias.'));
     const existing = await this.categories.list();
     if (!existing.ok) return existing;
-    if (existing.value.some((category) => category.name.toLowerCase() === name.toLowerCase())) {
-      return err(validationError('Ya tienen una categoría con ese nombre.'));
-    }
-    return this.categories.create({ ...input, name });
+    const taken = existing.value.some(
+      (category) => category.id !== id && category.name.toLowerCase() === name.toLowerCase(),
+    );
+    if (taken) return err(validationError('Ya tienen una categoría con ese nombre.'));
+    const clean = { ...input, name };
+    return id ? this.categories.update(id, clean) : this.categories.create(clean);
   }
 }
 

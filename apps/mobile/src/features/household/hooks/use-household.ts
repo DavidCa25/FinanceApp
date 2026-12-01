@@ -27,6 +27,16 @@ export const useHouseholdSetup = () => {
   return { create, join };
 };
 
+/** Cambiar el nombre del hogar. */
+export const useRenameHousehold = () => {
+  const { household } = useContainer();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (name: string) => unwrap(household.rename.execute(name)),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.household }),
+  });
+};
+
 export const useCreateInvite = () => {
   const { household } = useContainer();
   return useMutation({ mutationFn: () => unwrap(household.createInvite.execute()) });

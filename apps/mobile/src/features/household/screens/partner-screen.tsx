@@ -10,11 +10,45 @@ import {
   Stack,
   Surface,
   Text,
+  TextField,
 } from '@nido/ui';
+import { useState } from 'react';
 import { Share } from 'react-native';
 import { errorMessage } from '@/shared/data/result-query';
-import { useCreateInvite, useHousehold } from '../hooks/use-household';
+import { useCreateInvite, useHousehold, useRenameHousehold } from '../hooks/use-household';
 import { strings } from '../strings';
+
+/** Nombre del hogar, que se puede cambiar. */
+function HouseholdName({ name }: { readonly name: string }) {
+  const rename = useRenameHousehold();
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState(name);
+  if (!editing) {
+    return (
+      <Button label={strings.partner.rename} variant="ghost" onPress={() => setEditing(true)} />
+    );
+  }
+  return (
+    <Surface padding="md">
+      <Stack gap="sm">
+        <TextField label={strings.partner.householdName} value={value} onChangeText={setValue} />
+        {rename.error ? (
+          <Text tone="danger" accessibilityRole="alert">
+            {errorMessage(rename.error)}
+          </Text>
+        ) : null}
+        <Button
+          label={strings.partner.saveName}
+          disabled={!value.trim()}
+          loading={rename.isPending}
+          onPress={() => rename.mutate(value, { onSuccess: () => setEditing(false) })}
+          fullWidth
+        />
+        <Button label={strings.partner.cancel} variant="ghost" onPress={() => setEditing(false)} />
+      </Stack>
+    </Surface>
+  );
+}
 
 export function PartnerScreen({ onBack }: { readonly onBack: () => void }) {
   const household = useHousehold();
@@ -26,6 +60,9 @@ export function PartnerScreen({ onBack }: { readonly onBack: () => void }) {
   return (
     <Screen>
       <ScreenHeader title={strings.partner.title} subtitle={household.data?.name} onBack={onBack} />
+      {household.data ? (
+        <HouseholdName key={household.data.name} name={household.data.name} />
+      ) : null}
 
       <Section title={strings.partner.members} card>
         {members.map((member) => (

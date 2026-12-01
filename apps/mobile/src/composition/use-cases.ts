@@ -7,6 +7,7 @@ import {
   type AnnualExpenseRepository,
   AnswerTip,
   ArchiveAccount,
+  ArchiveGoal,
   ArchiveProject,
   AttachReceipt,
   type AuthGateway,
@@ -96,11 +97,15 @@ import {
   RemoveAnnualExpense,
   RemoveCardPhoto,
   RemoveCategory,
+  RemoveGoalContribution,
   RemoveIncome,
   RemoveInstallment,
   RemoveInvestment,
   RemoveLoan,
+  RemoveLoanPayment,
   RemovePerson,
+  RemoveSettlement,
+  RenameHousehold,
   ResolvePossibleDuplicate,
   RevokeIngestToken,
   type RuleSettingsRepository,
@@ -123,6 +128,8 @@ import {
   TeachMessageFormat,
   type TipRepository,
   type TransactionRepository,
+  UpdateGoal,
+  UpdateProject,
   UpdateTransaction,
 } from '@nido/application';
 import type { AppConfig } from '@/config/env';
@@ -228,6 +235,7 @@ export const buildUseCases = (ports: AppPorts, calendarBaseUrl: string) => {
     household: {
       getMine: new GetMyHousehold(households),
       create: new CreateHousehold(households),
+      rename: new RenameHousehold(households),
       createInvite: new CreateHouseholdInvite(households),
       join: new JoinHousehold(households),
     },
@@ -270,6 +278,9 @@ export const buildUseCases = (ports: AppPorts, calendarBaseUrl: string) => {
       listGoals: new ListGoalPlans({ goals, schedules, clock }),
       createGoal: new CreateGoal(goals, clock),
       addContribution: new AddGoalContribution(goals, clock),
+      updateGoal: new UpdateGoal(goals, clock),
+      removeContribution: new RemoveGoalContribution(goals),
+      archiveGoal: new ArchiveGoal(goals),
       planGoal: new PlanGoal({ goals, schedules, clock }),
     },
     shortcuts: {
@@ -304,10 +315,12 @@ export const buildUseCases = (ports: AppPorts, calendarBaseUrl: string) => {
     couple: {
       balance: new GetCoupleBalance({ households, transactions, settlements, incomes }),
       settle: new RecordSettlement(settlements, clock),
+      removeSettlement: new RemoveSettlement(settlements),
       loans: new GetLoans(loans, clock),
       saveLoan: new SaveLoan(loans),
       addLoanPayment: new AddLoanPayment(loans),
       removeLoan: new RemoveLoan(loans),
+      removeLoanPayment: new RemoveLoanPayment(loans),
     },
     wealth: {
       annualPlan: new GetAnnualPlan({ annual: annualExpenses, schedules, people, clock }),
@@ -334,6 +347,7 @@ export const buildUseCases = (ports: AppPorts, calendarBaseUrl: string) => {
       list: new ListProjects(projects, transactions, clock),
       detail: new GetProjectDetail(projects, transactions, goals),
       create: new CreateProject(projects),
+      update: new UpdateProject(projects),
       archive: new ArchiveProject(projects),
     },
     closing: {

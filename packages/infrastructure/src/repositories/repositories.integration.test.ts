@@ -2,8 +2,15 @@ import { CalendarDate, Money } from '@nido/domain';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { SupabaseAccountRepository } from './supabase-account-repository';
+import { SupabaseProjectRepository } from './supabase-closing-repositories';
 import { SupabaseContext } from './supabase-context';
+import { SupabaseInstallmentRepository } from './supabase-control-repositories';
 import { SupabaseHouseholdRepository } from './supabase-household-repository';
+import {
+  SupabaseLoanRepository,
+  SupabaseMoneyDateRepository,
+  SupabaseSettlementRepository,
+} from './supabase-phase3-repositories';
 import {
   SupabaseBudgetRepository,
   SupabaseGoalRepository,
@@ -229,5 +236,131 @@ describe.skipIf(!url)('repositorios de Supabase (dos personas)', () => {
     const reloaded = unwrap(await goals.findById(goal.id));
     expect(reloaded.saved.toPesos()).toBe(7_625);
     expect(reloaded.milestones[0]?.label).toBe('Anticipo hotel');
+  });
+
+  it('corregir lo capturado: metas, préstamos, pagos, MSI, proyectos, categorías, hogar y cita', async () => {
+    const goals = new SupabaseGoalRepository(david);
+    const goal = unwrap(
+      await goals.create({
+        name: 'Llantas',
+        target: pesos(8_000),
+        saved: pesos(0),
+        dueDate: CalendarDate.parse('2027-06-30'),
+        scope: 'shared',
+        project: null,
+        milestones: [],
+      }),
+    );
+    unwrap(await goals.addContribution(goal.id, pesos(20_000), CalendarDate.parse('2026-12-01')));
+    const wrong = unwrap(await goals.findById(goal.id)).contributions[0];
+    if (!wrong) throw new Error('sin aporte');
+    unwrap(await goals.removeContribution(wrong.id));
+    const updated = unwrap(
+      await goals.update(goal.id, {
+        name: 'Llantas nuevas',
+        target: pesos(9_000),
+        dueDate: CalendarDate.parse('2027-07-31'),
+        scope: 'shared',
+        project: null,
+        milestones: [
+          { label: 'Alineación', amount: pesos(800), dueDate: CalendarDate.parse('2027-05-01') },
+        ],
+      }),
+    );
+    expect(updated).toMatchObject({ name: 'Llantas nuevas', contributions: [] });
+    expect(updated.saved.toPesos()).toBe(0);
+    expect(updated.milestones).toHaveLength(1);
+
+    const loans = new SupabaseLoanRepository(david);
+    const loan = unwrap(
+      await loans.create({
+        counterparty: 'Primo',
+        direction: 'lent',
+        principal: pesos(3_000),
+        dueDate: null,
+        visibility: 'shared',
+      }),
+    );
+    unwrap(await loans.addPayment(loan.id, pesos(30_000)));
+    const [payment] =
+      unwrap(await loans.list()).find((item) => item.id === loan.id)?.payments ?? [];
+    if (!payment) throw new Error('sin abono');
+    unwrap(await loans.removePayment(payment.id));
+    unwrap(
+      await loans.update(loan.id, {
+        counterparty: 'Primo Luis',
+        direction: 'lent',
+        principal: pesos(3_500),
+        dueDate: null,
+        visibility: 'shared',
+      }),
+    );
+    const fixedLoan = unwrap(await loans.list()).find((item) => item.id === loan.id);
+    expect(fixedLoan).toMatchObject({ counterparty: 'Primo Luis', payments: [] });
+
+    const davidId = unwrap(await david.userId());
+    const parejaId = unwrap(await pareja.userId());
+    const settlements = new SupabaseSettlementRepository(david);
+    const settlement = unwrap(
+      await settlements.create({
+        fromUser: davidId,
+        toUser: parejaId,
+        amount: pesos(500),
+        paidOn: CalendarDate.parse('2026-12-01'),
+      }),
+    );
+    expect(settlement.createdBy).toBe(davidId);
+    unwrap(await settlements.remove(settlement.id));
+    expect(unwrap(await settlements.list()).some((item) => item.id === settlement.id)).toBe(false);
+
+    const installments = new SupabaseInstallmentRepository(david);
+    const plan = unwrap(
+      await installments.create({
+        description: 'Pantalla',
+        total: pesos(12_000),
+        months: 12,
+        firstPayment: CalendarDate.parse('2026-10-15'),
+        accountId: null,
+        visibility: 'shared',
+      }),
+    );
+    const fixedPlan = unwrap(await installments.update(plan.id, { ...plan, months: 6 }));
+    expect(fixedPlan.months).toBe(6);
+
+    const projects = new SupabaseProjectRepository(david);
+    const project = unwrap(
+      await projects.create({ name: 'Wybx', emoji: null, visibility: 'shared' }),
+    );
+    expect(
+      unwrap(
+        await projects.update(project.id, { name: 'Wybix', emoji: '🐶', visibility: 'shared' }),
+      ),
+    ).toMatchObject({ name: 'Wybix', emoji: '🐶' });
+
+    const categories = new SupabaseCategoryRepository(david);
+    const category = unwrap(
+      await categories.create({ name: 'Gasolina', concept: 'variable', isSmallSpend: false }),
+    );
+    expect(
+      unwrap(
+        await categories.update(category.id, {
+          name: 'Gasolina trabajo',
+          concept: 'fixed',
+          isSmallSpend: false,
+        }),
+      ),
+    ).toMatchObject({ name: 'Gasolina trabajo', concept: 'fixed' });
+
+    const households = new SupabaseHouseholdRepository(david);
+    unwrap(await households.rename('Casa Casillas'));
+    expect(unwrap(await new SupabaseHouseholdRepository(pareja).findMine())?.name).toBe(
+      'Casa Casillas',
+    );
+
+    const moneyDates = new SupabaseMoneyDateRepository(pareja);
+    const date = unwrap(await moneyDates.create('Ahorrar', CalendarDate.parse('2026-11-30')));
+    expect(unwrap(await moneyDates.update(date.id, 'Ahorrar 2,000')).agreements).toBe(
+      'Ahorrar 2,000',
+    );
   });
 });

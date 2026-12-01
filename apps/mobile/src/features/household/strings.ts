@@ -22,5 +22,9 @@ export const strings = {
     share: 'Compartir código',
     shareMessage: (code: string) => `Únete a nuestro hogar en Nido con el código ${code}`,
     complete: 'Ya están los dos. Lo compartido lo ven ambos; lo privado, solo quien lo registra.',
+    householdName: 'Nombre del hogar',
+    rename: 'Cambiar nombre',
+    saveName: 'Guardar nombre',
+    cancel: 'Cancelar',
   },
 } as const;

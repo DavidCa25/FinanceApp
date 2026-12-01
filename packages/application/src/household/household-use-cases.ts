@@ -30,6 +30,21 @@ export class CreateHousehold {
   }
 }
 
+/** Cambia el nombre del hogar (lo ven los dos). */
+export class RenameHousehold {
+  constructor(private readonly households: HouseholdRepository) {}
+
+  execute(name: string): Promise<Result<void, DataError>> {
+    const trimmed = name.trim();
+    if (trimmed.length === 0 || trimmed.length > MAX_NAME_LENGTH) {
+      return Promise.resolve(
+        err(validationError(`El nombre debe tener entre 1 y ${MAX_NAME_LENGTH} caracteres.`)),
+      );
+    }
+    return this.households.rename(trimmed);
+  }
+}
+
 export class CreateHouseholdInvite {
   constructor(private readonly households: HouseholdRepository) {}
 

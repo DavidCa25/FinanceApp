@@ -26,6 +26,7 @@ import { periodFor, schedulesFor } from './pay-period-service';
 import type {
   BudgetRepository,
   Goal,
+  GoalChanges,
   GoalInput,
   GoalRepository,
   Income,
@@ -202,6 +203,24 @@ export class ListGoals {
   }
 }
 
+/** Reglas que debe cumplir una meta, nueva o corregida. */
+const validateGoal = (input: GoalChanges, today: CalendarDate): DataError | null => {
+  const name = input.name.trim();
+  if (name.length === 0 || name.length > MAX_NAME_LENGTH)
+    return validationError('Ponle nombre a la meta.');
+  if (input.target.cents <= 0) return validationError('La meta debe ser mayor a cero.');
+  if (!input.dueDate.isAfter(today)) return validationError('La fecha de la meta debe ser futura.');
+  const milestonesTotal = input.milestones.reduce(
+    (total, milestone) => total + milestone.amount.cents,
+    0,
+  );
+  if (milestonesTotal > input.target.cents)
+    return validationError('Los anticipos no pueden sumar más que la meta.');
+  if (input.milestones.some((milestone) => milestone.dueDate.isAfter(input.dueDate)))
+    return validationError('Los anticipos deben ser antes de la fecha de la meta.');
+  return null;
+};
+
 export class CreateGoal {
   constructor(
     private readonly goals: GoalRepository,
@@ -209,23 +228,39 @@ export class CreateGoal {
   ) {}
 
   async execute(input: GoalInput): Promise<Result<Goal, DataError>> {
-    const name = input.name.trim();
-    if (name.length === 0 || name.length > MAX_NAME_LENGTH)
-      return err(validationError('Ponle nombre a la meta.'));
-    if (input.target.cents <= 0) return err(validationError('La meta debe ser mayor a cero.'));
-    if (!input.dueDate.isAfter(this.clock.today()))
-      return err(validationError('La fecha de la meta debe ser futura.'));
-    const milestonesTotal = input.milestones.reduce(
-      (total, milestone) => total + milestone.amount.cents,
-      0,
-    );
-    if (milestonesTotal > input.target.cents) {
-      return err(validationError('Los anticipos no pueden sumar más que la meta.'));
-    }
-    if (input.milestones.some((milestone) => milestone.dueDate.isAfter(input.dueDate))) {
-      return err(validationError('Los anticipos deben ser antes de la fecha de la meta.'));
-    }
-    return this.goals.create({ ...input, name });
+    const invalid = validateGoal(input, this.clock.today());
+    if (invalid) return err(invalid);
+    return this.goals.create({ ...input, name: input.name.trim() });
+  }
+}
+
+/** Corrige nombre, monto, fecha o anticipos de una meta. */
+export class UpdateGoal {
+  constructor(
+    private readonly goals: GoalRepository,
+    private readonly clock: Clock,
+  ) {}
+
+  async execute(id: string, input: GoalChanges): Promise<Result<Goal, DataError>> {
+    const invalid = validateGoal(input, this.clock.today());
+    if (invalid) return err(invalid);
+    return this.goals.update(id, { ...input, name: input.name.trim() });
+  }
+}
+
+/** Quita un aporte capturado por error. */
+export class RemoveGoalContribution {
+  constructor(private readonly goals: GoalRepository) {}
+  execute(contributionId: string) {
+    return this.goals.removeContribution(contributionId);
+  }
+}
+
+/** Archiva una meta (cumplida o que ya no aplica); su historial se conserva. */
+export class ArchiveGoal {
+  constructor(private readonly goals: GoalRepository) {}
+  execute(id: string) {
+    return this.goals.archive(id);
   }
 }
 

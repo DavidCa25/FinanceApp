@@ -6,7 +6,7 @@ import { Text, type TextTone } from '../primitives/text';
 import { type Theme, useThemedStyles } from '../theme';
 import { minTouchTarget } from '../tokens/scale';
 
-export type ButtonVariant = 'primary' | 'inverse' | 'secondary' | 'ghost';
+export type ButtonVariant = 'primary' | 'inverse' | 'secondary' | 'ghost' | 'danger';
 
 export interface ButtonProps extends Omit<PressableProps, 'children' | 'style'> {
   readonly label: string;
@@ -25,6 +25,7 @@ const toneFor: Record<ButtonVariant, TextTone> = {
   inverse: 'onInverse',
   secondary: 'textPrimary',
   ghost: 'textPrimary',
+  danger: 'danger',
 };
 
 const createStyles = (theme: Theme) =>
@@ -40,6 +41,7 @@ const createStyles = (theme: Theme) =>
     inverse: { backgroundColor: theme.colors.inverse },
     secondary: { backgroundColor: theme.colors.surfaceRaised },
     ghost: { backgroundColor: 'transparent' },
+    danger: { backgroundColor: theme.colors.dangerSurface },
     fullWidth: { alignSelf: 'stretch' },
   });
 

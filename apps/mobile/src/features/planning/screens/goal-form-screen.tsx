@@ -1,3 +1,4 @@
+import type { Goal } from '@nido/application';
 import { CalendarDate, Money } from '@nido/domain';
 import {
   Button,
@@ -13,7 +14,7 @@ import {
 } from '@nido/ui';
 import { useState } from 'react';
 import { errorMessage } from '@/shared/data/result-query';
-import { useGoalActions } from '../hooks/use-planning';
+import { useGoalActions, useGoalPlan } from '../hooks/use-planning';
 import { strings } from '../strings';
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -22,47 +23,72 @@ const pesosOrZero = (text: string): Money => {
   return money.ok ? money.value : Money.zero();
 };
 
-export function GoalFormScreen({ onDone }: { readonly onDone: (goalId?: string) => void }) {
-  const { create } = useGoalActions();
-  const [name, setName] = useState('');
-  const [target, setTarget] = useState('');
+const pesosText = (money: Money | undefined): string => (money ? String(money.toPesos()) : '');
+
+/** Formulario de meta: nueva, o corrección de una existente si recibe `goal`. */
+function GoalForm({
+  goal,
+  onDone,
+}: {
+  readonly goal?: Goal;
+  readonly onDone: (goalId?: string) => void;
+}) {
+  const { create, update } = useGoalActions();
+  const firstMilestone = goal?.milestones[0];
+  const otherMilestones = goal?.milestones.slice(1) ?? [];
+  const [name, setName] = useState(goal?.name ?? '');
+  const [target, setTarget] = useState(pesosText(goal?.target));
   const [saved, setSaved] = useState('');
-  const [dueDate, setDueDate] = useState('');
-  const [scope, setScope] = useState<'shared' | 'personal'>('shared');
-  const [project, setProject] = useState('');
-  const [milestoneLabel, setMilestoneLabel] = useState('');
-  const [milestoneAmount, setMilestoneAmount] = useState('');
-  const [milestoneDate, setMilestoneDate] = useState('');
+  const [dueDate, setDueDate] = useState(goal?.dueDate.toISO() ?? '');
+  const [scope, setScope] = useState<'shared' | 'personal'>(goal?.scope ?? 'shared');
+  const [project, setProject] = useState(goal?.project ?? '');
+  const [milestoneLabel, setMilestoneLabel] = useState(firstMilestone?.label ?? '');
+  const [milestoneAmount, setMilestoneAmount] = useState(pesosText(firstMilestone?.amount));
+  const [milestoneDate, setMilestoneDate] = useState(firstMilestone?.dueDate.toISO() ?? '');
+  const mutation = goal ? update : create;
 
   const hasMilestone =
     milestoneLabel.trim() && milestoneAmount.trim() && ISO_DATE.test(milestoneDate);
   const canSubmit = name.trim() && target.trim() && ISO_DATE.test(dueDate);
 
+  const changes = () => ({
+    name,
+    target: pesosOrZero(target),
+    dueDate: CalendarDate.parse(dueDate),
+    scope,
+    project: project.trim() || null,
+    milestones: [
+      ...(hasMilestone
+        ? [
+            {
+              label: milestoneLabel.trim(),
+              amount: pesosOrZero(milestoneAmount),
+              dueDate: CalendarDate.parse(milestoneDate),
+            },
+          ]
+        : []),
+      ...otherMilestones.map(({ label, amount, dueDate: date }) => ({
+        label,
+        amount,
+        dueDate: date,
+      })),
+    ],
+  });
+
   const submit = () =>
-    create.mutate(
-      {
-        name,
-        target: pesosOrZero(target),
-        saved: pesosOrZero(saved),
-        dueDate: CalendarDate.parse(dueDate),
-        scope,
-        project: project.trim() || null,
-        milestones: hasMilestone
-          ? [
-              {
-                label: milestoneLabel.trim(),
-                amount: pesosOrZero(milestoneAmount),
-                dueDate: CalendarDate.parse(milestoneDate),
-              },
-            ]
-          : [],
-      },
-      { onSuccess: (goal) => onDone(goal.id) },
-    );
+    goal
+      ? update.mutate({ id: goal.id, input: changes() }, { onSuccess: () => onDone(goal.id) })
+      : create.mutate(
+          { ...changes(), saved: pesosOrZero(saved) },
+          { onSuccess: (created) => onDone(created.id) },
+        );
 
   return (
     <Screen>
-      <ScreenHeader title={strings.goalForm.title} onBack={() => onDone()} />
+      <ScreenHeader
+        title={goal ? strings.goalForm.editTitle : strings.goalForm.title}
+        onBack={() => onDone()}
+      />
       <TextField
         label={strings.goalForm.name}
         placeholder={strings.goalForm.namePlaceholder}
@@ -78,15 +104,22 @@ export function GoalFormScreen({ onDone }: { readonly onDone: (goalId?: string) 
             inputMode="decimal"
           />
         </Stack>
-        <Stack fill>
-          <TextField
-            label={strings.goalForm.saved}
-            value={saved}
-            onChangeText={setSaved}
-            inputMode="decimal"
-          />
-        </Stack>
+        {goal ? null : (
+          <Stack fill>
+            <TextField
+              label={strings.goalForm.saved}
+              value={saved}
+              onChangeText={setSaved}
+              inputMode="decimal"
+            />
+          </Stack>
+        )}
       </Stack>
+      {goal ? (
+        <Text variant="caption" tone="textSecondary">
+          {strings.goalForm.savedHint}
+        </Text>
+      ) : null}
       <DateField label={strings.goalForm.dueDate} value={dueDate} onChange={setDueDate} />
       <Stack gap="xs">
         <Text variant="label" tone="textSecondary">
@@ -128,21 +161,50 @@ export function GoalFormScreen({ onDone }: { readonly onDone: (goalId?: string) 
               value={milestoneDate}
               onChange={setMilestoneDate}
             />
+            {otherMilestones.length > 0 ? (
+              <Text variant="caption" tone="textSecondary">
+                {strings.goalForm.otherMilestones(otherMilestones.length)}
+              </Text>
+            ) : null}
           </Stack>
         </Surface>
       </Section>
-      {create.error ? (
+      {mutation.error ? (
         <Text tone="danger" accessibilityRole="alert">
-          {errorMessage(create.error)}
+          {errorMessage(mutation.error)}
         </Text>
       ) : null}
       <Button
-        label={strings.goalForm.create}
+        label={goal ? strings.goalForm.saveChanges : strings.goalForm.create}
         onPress={submit}
-        loading={create.isPending}
+        loading={mutation.isPending}
         disabled={!canSubmit}
         fullWidth
       />
     </Screen>
   );
+}
+
+/** Nueva meta, o edición si recibe `id` (espera a tener la meta para llenar el formulario). */
+export function GoalFormScreen({
+  id,
+  onDone,
+}: {
+  readonly id?: string;
+  readonly onDone: (goalId?: string) => void;
+}) {
+  if (!id) return <GoalForm onDone={onDone} />;
+  return <EditGoal id={id} onDone={onDone} />;
+}
+
+function EditGoal({
+  id,
+  onDone,
+}: {
+  readonly id: string;
+  readonly onDone: (goalId?: string) => void;
+}) {
+  const plan = useGoalPlan(id);
+  const goal = plan.data?.goal;
+  return goal ? <GoalForm key={goal.id} goal={goal} onDone={onDone} /> : null;
 }

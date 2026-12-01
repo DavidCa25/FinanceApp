@@ -49,6 +49,14 @@ export interface GoalMilestoneData {
   readonly dueDate: CalendarDate;
 }
 
+/** Un aporte a la meta: quién lo hizo y cuándo; se puede quitar si se capturó mal. */
+export interface GoalContribution {
+  readonly id: string;
+  readonly amount: Money;
+  readonly on: CalendarDate;
+  readonly createdBy: string;
+}
+
 export interface Goal {
   readonly id: string;
   readonly createdBy: string;
@@ -59,6 +67,8 @@ export interface Goal {
   readonly scope: 'personal' | 'shared';
   readonly project: string | null;
   readonly milestones: readonly GoalMilestoneData[];
+  /** Historial de aportes, del más reciente al más antiguo. */
+  readonly contributions: readonly GoalContribution[];
 }
 
 export interface GoalInput {
@@ -80,5 +90,10 @@ export interface GoalRepository {
     amount: Money,
     on: CalendarDate,
   ): Promise<Result<void, DataError>>;
+  /** Corrige la meta; los anticipos se reemplazan por los nuevos. Lo ahorrado no cambia. */
+  update(id: string, input: GoalChanges): Promise<Result<Goal, DataError>>;
+  removeContribution(contributionId: string): Promise<Result<void, DataError>>;
   archive(id: string): Promise<Result<void, DataError>>;
 }
+
+export type GoalChanges = Omit<GoalInput, 'saved'>;

@@ -1,7 +1,9 @@
+import type { GoalContribution } from '@nido/application';
 import type { GoalPlanEntry } from '@nido/domain';
 import { Money, splitExpense } from '@nido/domain';
 import {
   Button,
+  ConfirmButton,
   formatCurrency,
   ListRow,
   MoneyText,
@@ -43,15 +45,38 @@ function PlanEntryRow({ entry }: { readonly entry: GoalPlanEntry }) {
   );
 }
 
+function ContributionRow({ contribution }: { readonly contribution: GoalContribution }) {
+  const { removeContribution } = useGoalActions();
+  return (
+    <ListRow
+      title={strings.goalDetail.contributionRow(formatShortDate(toDate(contribution.on.toISO())))}
+      trailing={
+        <Stack gap="xxs" align="flex-end">
+          <MoneyText cents={contribution.amount.cents} variant="bodyStrong" />
+          <ConfirmButton
+            label={strings.goalDetail.removeContribution}
+            question={strings.goalDetail.removeContributionQuestion}
+            confirmLabel={strings.goalDetail.removeContributionConfirm}
+            onConfirm={() => removeContribution.mutate(contribution.id)}
+            loading={removeContribution.isPending}
+          />
+        </Stack>
+      }
+    />
+  );
+}
+
 export function GoalDetailScreen({
   id,
   onBack,
+  onEdit,
 }: {
   readonly id: string;
   readonly onBack: () => void;
+  readonly onEdit: () => void;
 }) {
   const plan = useGoalPlan(id);
-  const { contribute } = useGoalActions();
+  const { contribute, archive } = useGoalActions();
   const [split, setSplit] = useState<'one' | 'two'>('one');
   const [amount, setAmount] = useState('');
   const data = plan.data;
@@ -141,6 +166,28 @@ export function GoalDetailScreen({
                 ))}
               </Section>
             ) : null}
+
+            {data.goal.contributions.length > 0 ? (
+              <Section title={strings.goalDetail.contributions} card>
+                {data.goal.contributions.map((contribution) => (
+                  <ContributionRow key={contribution.id} contribution={contribution} />
+                ))}
+              </Section>
+            ) : null}
+
+            <Button
+              label={strings.goalDetail.edit}
+              variant="secondary"
+              onPress={onEdit}
+              fullWidth
+            />
+            <ConfirmButton
+              label={strings.goalDetail.archive}
+              question={strings.goalDetail.archiveQuestion}
+              confirmLabel={strings.goalDetail.archiveConfirm}
+              onConfirm={() => archive.mutate(id, { onSuccess: onBack })}
+              loading={archive.isPending}
+            />
           </Stack>
         ) : null}
       </QueryState>

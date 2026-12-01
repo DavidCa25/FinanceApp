@@ -1,6 +1,9 @@
+import { isBirthdayGift } from '@nido/application';
+import type { AnnualExpense, AnnualExpensePlan } from '@nido/domain';
 import {
   Button,
   ChipGroup,
+  ConfirmButton,
   EmptyState,
   formatCurrency,
   ListRow,
@@ -26,15 +29,22 @@ const monthOptions = MONTHS.map((label, index) => ({
   label: label.slice(0, 3),
 }));
 
-function AddAnnualExpense() {
+/** Alta de un gasto anual, o corrección de uno existente si recibe `expense`. */
+function AnnualExpenseForm({
+  expense,
+  onDone,
+}: {
+  readonly expense?: AnnualExpense;
+  readonly onDone?: () => void;
+}) {
   const { save } = useAnnualActions();
-  const [name, setName] = useState('');
-  const [amount, setAmount] = useState('');
-  const [month, setMonth] = useState('1');
-  const [day, setDay] = useState('1');
+  const [name, setName] = useState(expense?.name ?? '');
+  const [amount, setAmount] = useState(expense ? String(expense.amount.toPesos()) : '');
+  const [month, setMonth] = useState(String(expense?.month ?? 1));
+  const [day, setDay] = useState(String(expense?.day ?? 1));
   const money = moneyFromInput(amount);
   return (
-    <Section title={strings.annual.addTitle}>
+    <Section title={expense ? strings.annual.editTitle(expense.name) : strings.annual.addTitle}>
       <Surface padding="md">
         <Stack gap="sm">
           <TextField
@@ -68,15 +78,19 @@ function AddAnnualExpense() {
             </Text>
           ) : null}
           <Button
-            label={strings.annual.save}
+            label={expense ? strings.annual.saveChanges : strings.annual.save}
             disabled={!money || !name.trim()}
             loading={save.isPending}
             onPress={() =>
               money &&
               save.mutate(
-                { name, amount: money, month: Number(month), day: Number(day) || 1 },
+                {
+                  input: { name, amount: money, month: Number(month), day: Number(day) || 1 },
+                  ...(expense ? { id: expense.id } : {}),
+                },
                 {
                   onSuccess: () => {
+                    if (onDone) return onDone();
                     setName('');
                     setAmount('');
                   },
@@ -85,17 +99,58 @@ function AddAnnualExpense() {
             }
             fullWidth
           />
+          {onDone ? (
+            <Button label={strings.annual.cancel} variant="ghost" onPress={onDone} />
+          ) : null}
         </Stack>
       </Surface>
     </Section>
   );
 }
 
+function AnnualRow({
+  item,
+  onEdit,
+}: {
+  readonly item: AnnualExpensePlan;
+  readonly onEdit: () => void;
+}) {
+  const { remove } = useAnnualActions();
+  const isGift = isBirthdayGift(item.expense);
+  return (
+    <ListRow
+      title={`${item.expense.name} · ${formatCurrency(item.expense.amount.cents)}`}
+      subtitle={[
+        strings.annual.due(formatIsoDate(item.nextDue.toISO()), item.paydaysLeft),
+        strings.annual.each(formatCurrency(item.perPayday.cents)),
+        ...(isGift ? [strings.annual.giftHint] : []),
+      ].join(' · ')}
+      {...(isGift
+        ? {}
+        : {
+            trailing: (
+              <Stack gap="xxs" align="flex-end">
+                <Button label={strings.annual.edit} variant="ghost" onPress={onEdit} />
+                <ConfirmButton
+                  label={strings.annual.remove}
+                  question={strings.annual.removeQuestion}
+                  confirmLabel={strings.annual.removeConfirm}
+                  onConfirm={() => remove.mutate(item.expense.id)}
+                  loading={remove.isPending}
+                />
+              </Stack>
+            ),
+          })}
+    />
+  );
+}
+
 /** Gastos anuales «sin sustos»: cuánto apartar en cada día de pago. */
 export function AnnualScreen({ onBack }: { readonly onBack: () => void }) {
   const plan = useAnnualPlan();
-  const { remove } = useAnnualActions();
   const plans = plan.data?.plans ?? [];
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const editing = plans.find((item) => item.expense.id === editingId)?.expense;
   return (
     <Screen>
       <ScreenHeader title={strings.annual.title} onBack={onBack} />
@@ -126,24 +181,21 @@ export function AnnualScreen({ onBack }: { readonly onBack: () => void }) {
             </Surface>
             <Section title={strings.annual.title} card>
               {plans.map((item) => (
-                <ListRow
+                <AnnualRow
                   key={item.expense.id}
-                  title={`${item.expense.name} · ${formatCurrency(item.expense.amount.cents)}`}
-                  subtitle={`${strings.annual.due(formatIsoDate(item.nextDue.toISO()), item.paydaysLeft)} · ${strings.annual.each(formatCurrency(item.perPayday.cents))}`}
-                  trailing={
-                    <Button
-                      label={strings.annual.remove}
-                      variant="ghost"
-                      onPress={() => remove.mutate(item.expense.id)}
-                    />
-                  }
+                  item={item}
+                  onEdit={() => setEditingId(item.expense.id)}
                 />
               ))}
             </Section>
           </>
         )}
       </QueryState>
-      <AddAnnualExpense />
+      {editing ? (
+        <AnnualExpenseForm key={editing.id} expense={editing} onDone={() => setEditingId(null)} />
+      ) : (
+        <AnnualExpenseForm />
+      )}
     </Screen>
   );
 }

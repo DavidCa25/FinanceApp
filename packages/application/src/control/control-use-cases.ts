@@ -71,7 +71,8 @@ const MAX_INSTALLMENT_MONTHS = 48;
 export class SaveInstallment {
   constructor(private readonly installments: InstallmentRepository) {}
 
-  execute(input: InstallmentInput): Promise<Result<InstallmentRecord, DataError>> {
+  /** Registra una compra a MSI nueva, o corrige una existente si recibe `id`. */
+  execute(input: InstallmentInput, id?: string): Promise<Result<InstallmentRecord, DataError>> {
     if (!input.description.trim())
       return Promise.resolve(err(validationError('Ponle nombre a la compra.')));
     if (input.total.cents <= 0)
@@ -79,7 +80,8 @@ export class SaveInstallment {
     if (input.months < MIN_INSTALLMENT_MONTHS || input.months > MAX_INSTALLMENT_MONTHS) {
       return Promise.resolve(err(validationError('Los meses van de 2 a 48.')));
     }
-    return this.installments.create({ ...input, description: input.description.trim() });
+    const clean = { ...input, description: input.description.trim() };
+    return id ? this.installments.update(id, clean) : this.installments.create(clean);
   }
 }
 

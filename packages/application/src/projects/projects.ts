@@ -14,5 +14,6 @@ export type ProjectInput = Omit<Project, 'id'>;
 export interface ProjectRepository {
   list(): Promise<Result<Project[], DataError>>;
   create(input: ProjectInput): Promise<Result<Project, DataError>>;
+  update(id: string, input: ProjectInput): Promise<Result<Project, DataError>>;
   archive(id: string): Promise<Result<void, DataError>>;
 }

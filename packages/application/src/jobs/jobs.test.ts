@@ -149,6 +149,7 @@ describe('calendario y cumpleaños', () => {
             scope: 'shared',
             project: null,
             milestones: [],
+            contributions: [],
           },
         ],
         people: [person],

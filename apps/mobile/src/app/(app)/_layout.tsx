@@ -16,6 +16,7 @@ const HOUSEHOLD_SCREENS = [
   'tarjetas/[id]',
   'metas/nueva',
   'metas/[id]',
+  'metas/editar/[id]',
   'ingresos',
   'presupuesto',
   'pareja',

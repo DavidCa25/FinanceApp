@@ -80,6 +80,8 @@ describe('categorías, deudas y sus datos', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Crear categoría' }));
     expect(await screen.findByText('Juliette')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Borrar' }));
+    expect(screen.getByText('Juliette')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Sí, borrar' }));
     await waitFor(() => expect(screen.queryByText('Juliette')).toBeNull());
   });
 
@@ -120,5 +122,40 @@ describe('categorías, deudas y sus datos', () => {
     await fireEvent.changeText(screen.getByLabelText('Escribe BORRAR para confirmar'), 'borrar');
     await fireEvent.press(screen.getByRole('button', { name: 'Borrar mi cuenta para siempre' }));
     await waitFor(() => expect(ports.lifecycle.deleted).toBe(true));
+  });
+});
+
+describe('corregir proyectos y categorías', () => {
+  test('renombra un proyecto y cambia su emoji', async () => {
+    const ports = createTestPorts();
+    const created = await ports.projects.create({
+      name: 'Wybx',
+      emoji: null,
+      visibility: 'shared',
+    });
+    if (!created.ok) throw new Error('seed');
+    await renderWithApp(<ProjectDetailScreen id={created.value.id} onBack={jest.fn()} />, ports);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Cambiar nombre o emoji' }));
+    await fireEvent.changeText(screen.getByLabelText('Nombre'), 'Wybix');
+    await fireEvent.changeText(screen.getByLabelText('Emoji (opcional)'), '🐶');
+    await fireEvent.press(screen.getByRole('button', { name: 'Guardar cambios' }));
+    await waitFor(() =>
+      expect(ports.projects.items[0]).toMatchObject({ name: 'Wybix', emoji: '🐶' }),
+    );
+  });
+
+  test('cambia el concepto de una categoría propia', async () => {
+    const ports = createTestPorts();
+    await ports.categories.create({ name: 'Gasolina', concept: 'variable', isSmallSpend: false });
+    await renderWithApp(<CategoriesScreen onBack={jest.fn()} />, ports);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Editar' }));
+    expect(screen.getByText('Editar Gasolina')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Fijos' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Guardar cambios' }));
+    await waitFor(() =>
+      expect(ports.categories.categories.find((item) => item.name === 'Gasolina')?.concept).toBe(
+        'fixed',
+      ),
+    );
   });
 });

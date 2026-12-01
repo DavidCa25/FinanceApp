@@ -1,13 +1,15 @@
-import type { LoanStatus } from '@nido/domain';
+import type { LoanEntry, LoanRecord } from '@nido/application';
 import { CalendarDate } from '@nido/domain';
 import {
   Badge,
   Button,
   Chip,
   ChipGroup,
+  ConfirmButton,
   DateField,
   EmptyState,
   formatCurrency,
+  ListRow,
   MoneyText,
   Screen,
   ScreenHeader,
@@ -20,6 +22,7 @@ import {
 import { useState } from 'react';
 import { QueryState } from '@/shared/components/query-state';
 import { errorMessage } from '@/shared/data/result-query';
+import { formatIsoDate } from '@/shared/format/dates';
 import { moneyFromInput } from '@/shared/format/money-input';
 import { useLoanActions, useLoans } from '../hooks/use-couple';
 import { strings } from '../strings';
@@ -30,11 +33,13 @@ const directionOptions: ReadonlyArray<{ value: Direction; label: string }> = [
   { value: 'borrowed', label: strings.loans.borrowed },
 ];
 
-function LoanCard({ status }: { readonly status: LoanStatus }) {
-  const { pay, remove } = useLoanActions();
+function LoanCard({ status }: { readonly status: LoanEntry }) {
+  const { pay, remove, undoPayment } = useLoanActions();
   const [payment, setPayment] = useState('');
+  const [editing, setEditing] = useState(false);
   const amount = moneyFromInput(payment);
-  const { loan } = status;
+  const loan = status.record;
+  if (editing) return <LoanForm loan={loan} onDone={() => setEditing(false)} />;
   return (
     <Surface padding="md" accessibilityLabel={loan.counterparty}>
       <Stack gap="xs">
@@ -56,6 +61,7 @@ function LoanCard({ status }: { readonly status: LoanStatus }) {
             <Stack fill>
               <TextField
                 label={strings.loans.payment}
+                hint={strings.loans.paymentHint}
                 value={payment}
                 onChangeText={setPayment}
                 inputMode="decimal"
@@ -71,37 +77,74 @@ function LoanCard({ status }: { readonly status: LoanStatus }) {
             />
           </Stack>
         )}
-        <Button
-          label={strings.loans.remove}
-          variant="ghost"
-          onPress={() => remove.mutate(loan.id)}
-        />
+        {loan.payments.length > 0 ? (
+          <Stack gap="xxs">
+            <Text variant="label" tone="textSecondary">
+              {strings.loans.payments}
+            </Text>
+            {loan.payments.map((entry) => (
+              <ListRow
+                key={entry.id}
+                title={strings.loans.paymentRow(formatIsoDate(entry.paidOn.toISO()))}
+                trailing={
+                  <Stack gap="xxs" align="flex-end">
+                    <MoneyText cents={entry.amount.cents} variant="bodyStrong" />
+                    <ConfirmButton
+                      label={strings.loans.undoPayment}
+                      question={strings.loans.undoPaymentQuestion}
+                      confirmLabel={strings.loans.undoPaymentConfirm}
+                      onConfirm={() => undoPayment.mutate(entry.id)}
+                      loading={undoPayment.isPending}
+                    />
+                  </Stack>
+                }
+              />
+            ))}
+          </Stack>
+        ) : null}
+        <Stack direction="row" gap="xs" wrap>
+          <Button label={strings.loans.edit} variant="secondary" onPress={() => setEditing(true)} />
+          <ConfirmButton
+            label={strings.loans.remove}
+            question={strings.loans.removeQuestion}
+            confirmLabel={strings.loans.removeConfirm}
+            onConfirm={() => remove.mutate(loan.id)}
+            loading={remove.isPending}
+          />
+        </Stack>
       </Stack>
     </Surface>
   );
 }
 
-function AddLoan() {
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Alta de un préstamo, o corrección de uno existente si recibe `loan`. */
+function LoanForm({ loan, onDone }: { readonly loan?: LoanRecord; readonly onDone?: () => void }) {
   const { save } = useLoanActions();
-  const [counterparty, setCounterparty] = useState('');
-  const [amount, setAmount] = useState('');
-  const [direction, setDirection] = useState<Direction>('lent');
-  const [dueDate, setDueDate] = useState('');
-  const [isPrivate, setIsPrivate] = useState(false);
+  const [counterparty, setCounterparty] = useState(loan?.counterparty ?? '');
+  const [amount, setAmount] = useState(loan ? String(loan.principal.toPesos()) : '');
+  const [direction, setDirection] = useState<Direction>(loan?.direction ?? 'lent');
+  const [dueDate, setDueDate] = useState(loan?.dueDate?.toISO() ?? '');
+  const [isPrivate, setIsPrivate] = useState(loan?.visibility === 'private');
   const principal = moneyFromInput(amount);
 
   const submit = () => {
     if (!principal) return;
     save.mutate(
       {
-        counterparty,
-        direction,
-        principal,
-        dueDate: /^\d{4}-\d{2}-\d{2}$/.test(dueDate) ? CalendarDate.parse(dueDate) : null,
-        visibility: isPrivate ? 'private' : 'shared',
+        input: {
+          counterparty,
+          direction,
+          principal,
+          dueDate: ISO_DATE.test(dueDate) ? CalendarDate.parse(dueDate) : null,
+          visibility: isPrivate ? 'private' : 'shared',
+        },
+        ...(loan ? { id: loan.id } : {}),
       },
       {
         onSuccess: () => {
+          if (onDone) return onDone();
           setCounterparty('');
           setAmount('');
           setDueDate('');
@@ -111,7 +154,7 @@ function AddLoan() {
   };
 
   return (
-    <Section title={strings.loans.addTitle}>
+    <Section title={loan ? strings.loans.editTitle(loan.counterparty) : strings.loans.addTitle}>
       <Surface padding="md">
         <Stack gap="sm">
           <ChipGroup
@@ -144,12 +187,13 @@ function AddLoan() {
             </Text>
           ) : null}
           <Button
-            label={strings.loans.save}
+            label={loan ? strings.loans.saveChanges : strings.loans.save}
             onPress={submit}
             disabled={!principal || !counterparty.trim()}
             loading={save.isPending}
             fullWidth
           />
+          {onDone ? <Button label={strings.loans.cancel} variant="ghost" onPress={onDone} /> : null}
         </Stack>
       </Surface>
     </Section>
@@ -175,12 +219,12 @@ export function LoansScreen({ onBack }: { readonly onBack: () => void }) {
           <Stack gap="sm">
             <Text variant="bodyStrong">{`${strings.loans.net}: ${formatCurrency(loans.data?.net.cents ?? 0)}`}</Text>
             {items.map((status) => (
-              <LoanCard key={status.loan.id} status={status} />
+              <LoanCard key={status.record.id} status={status} />
             ))}
           </Stack>
         )}
       </QueryState>
-      <AddLoan />
+      <LoanForm />
     </Screen>
   );
 }

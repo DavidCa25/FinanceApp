@@ -1,5 +1,5 @@
 import type { Category, NewCategory } from '@nido/application';
-import type { Money } from '@nido/domain';
+import type { CategoryId, Money } from '@nido/domain';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useContainer } from '@/composition/container-context';
 import { queryKeys } from '@/shared/data/query-keys';
@@ -12,7 +12,8 @@ export const useCategoryActions = () => {
   const onSuccess = () => queryClient.invalidateQueries({ queryKey: queryKeys.categories });
   return {
     create: useMutation({
-      mutationFn: (input: NewCategory) => unwrap(closing.createCategory.execute(input)),
+      mutationFn: ({ input, id }: { input: NewCategory; id?: CategoryId }) =>
+        unwrap(closing.createCategory.execute(input, id)),
       onSuccess,
     }),
     remove: useMutation({

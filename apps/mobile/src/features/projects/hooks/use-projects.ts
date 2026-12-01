@@ -26,6 +26,11 @@ export const useProjectActions = () => {
       mutationFn: (input: ProjectInput) => unwrap(projects.create.execute(input)),
       onSuccess,
     }),
+    update: useMutation({
+      mutationFn: ({ id, input }: { id: string; input: ProjectInput }) =>
+        unwrap(projects.update.execute(id, input)),
+      onSuccess,
+    }),
     archive: useMutation({
       mutationFn: (id: string) => unwrap(projects.archive.execute(id)),
       onSuccess,

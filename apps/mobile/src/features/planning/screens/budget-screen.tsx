@@ -15,7 +15,7 @@ import { useEffect, useState } from 'react';
 import { QueryState } from '@/shared/components/query-state';
 import { errorMessage } from '@/shared/data/result-query';
 import { formatShortDate } from '@/shared/format/dates';
-import { useBudgetOverview, useSaveBudget } from '../hooks/use-planning';
+import { useBudgetOverview, useMyPaySchedule, useSaveBudget } from '../hooks/use-planning';
 import { conceptLabel, groupLabel, strings } from '../strings';
 
 const GROUP_ORDER = ['needs', 'wants', 'future'] as const;
@@ -25,6 +25,7 @@ const toDate = (iso: string) => new Date(`${iso}T12:00:00`);
 export function BudgetScreen({ onBack }: { readonly onBack: () => void }) {
   const overview = useBudgetOverview();
   const save = useSaveBudget();
+  const frequency = useMyPaySchedule().data?.frequency ?? 'semi_monthly';
   const [amounts, setAmounts] = useState<Partial<Record<BudgetConcept, string>>>({});
 
   useEffect(() => {
@@ -66,6 +67,9 @@ export function BudgetScreen({ onBack }: { readonly onBack: () => void }) {
       <QueryState query={overview}>
         {data ? (
           <Stack gap="md">
+            <Text variant="caption" tone="textSecondary">
+              {strings.budget.amountsPer(strings.income.perPeriod[frequency])}
+            </Text>
             {data.isSuggested ? (
               <Surface tone="success">
                 <Text tone="success">{strings.budget.suggested}</Text>

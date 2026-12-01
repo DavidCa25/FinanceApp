@@ -48,6 +48,7 @@ import type {
   LoanInput,
   LoanRecord,
   LoanRepository,
+  SettlementInput,
   SettlementRecord,
   SettlementRepository,
 } from '../couple/couple';
@@ -61,6 +62,7 @@ import type { IngestToken, IngestTokenRepository } from '../ingest/ingest-token'
 import type {
   BudgetRepository,
   Goal,
+  GoalChanges,
   GoalInput,
   GoalRepository,
   Income,
@@ -296,6 +298,15 @@ export class StaticCategoryRepository implements CategoryRepository {
     return ok(category);
   }
 
+  async update(id: CategoryId, input: NewCategory): Promise<Result<Category, DataError>> {
+    const index = this.categories.findIndex((category) => category.id === id && category.custom);
+    const current = this.categories[index];
+    if (!current) return err(notFound('Categoría'));
+    const updated: Category = { ...current, ...input };
+    this.categories[index] = updated;
+    return ok(updated);
+  }
+
   async remove(id: CategoryId): Promise<Result<void, DataError>> {
     const index = this.categories.findIndex((category) => category.id === id && category.custom);
     if (index >= 0) this.categories.splice(index, 1);
@@ -388,16 +399,65 @@ export class InMemoryGoalRepository implements GoalRepository {
       id: nextId('goal'),
       createdBy: this.userId,
       milestones: input.milestones.map((milestone) => ({ ...milestone, id: nextId('milestone') })),
+      contributions: input.saved.isZero()
+        ? []
+        : [
+            {
+              id: nextId('contribution'),
+              amount: input.saved,
+              on: input.dueDate,
+              createdBy: this.userId,
+            },
+          ],
     };
     this.items.push(goal);
     return ok(goal);
   }
 
-  async addContribution(goalId: string, amount: Money): Promise<Result<void, DataError>> {
+  async addContribution(
+    goalId: string,
+    amount: Money,
+    on: CalendarDate,
+  ): Promise<Result<void, DataError>> {
     const index = this.items.findIndex((item) => item.id === goalId);
     const goal = this.items[index];
     if (!goal) return err(notFound('Meta'));
-    this.items[index] = { ...goal, saved: goal.saved.add(amount) };
+    const contribution = { id: nextId('contribution'), amount, on, createdBy: this.userId };
+    this.items[index] = {
+      ...goal,
+      saved: goal.saved.add(amount),
+      contributions: [contribution, ...goal.contributions],
+    };
+    return ok(undefined);
+  }
+
+  async update(id: string, input: GoalChanges): Promise<Result<Goal, DataError>> {
+    const index = this.items.findIndex((item) => item.id === id);
+    const goal = this.items[index];
+    if (!goal) return err(notFound('Meta'));
+    const updated: Goal = {
+      ...goal,
+      name: input.name,
+      target: input.target,
+      dueDate: input.dueDate,
+      scope: input.scope,
+      project: input.project,
+      milestones: input.milestones.map((milestone) => ({ ...milestone, id: nextId('milestone') })),
+    };
+    this.items[index] = updated;
+    return ok(updated);
+  }
+
+  async removeContribution(contributionId: string): Promise<Result<void, DataError>> {
+    this.items.forEach((goal, index) => {
+      const removed = goal.contributions.find((item) => item.id === contributionId);
+      if (!removed) return;
+      this.items[index] = {
+        ...goal,
+        saved: goal.saved.subtract(removed.amount),
+        contributions: goal.contributions.filter((item) => item.id !== contributionId),
+      };
+    });
     return ok(undefined);
   }
 
@@ -446,6 +506,12 @@ export class InMemoryHouseholdRepository implements HouseholdRepository {
 
   async findMine(): Promise<Result<Household | null, DataError>> {
     return ok(this.household);
+  }
+
+  async rename(name: string): Promise<Result<void, DataError>> {
+    if (!this.household) return err(notFound('Hogar'));
+    this.household = { ...this.household, name };
+    return ok(undefined);
   }
 
   async create(name: string): Promise<Result<string, HouseholdError>> {
@@ -516,6 +582,14 @@ export class InMemoryInstallmentRepository implements InstallmentRepository {
   async create(input: InstallmentInput): Promise<Result<InstallmentRecord, DataError>> {
     const record = { ...input, id: nextId('msi') };
     this.items.push(record);
+    return ok(record);
+  }
+
+  async update(id: string, input: InstallmentInput): Promise<Result<InstallmentRecord, DataError>> {
+    const index = this.items.findIndex((item) => item.id === id);
+    if (index < 0) return err(notFound('Compra a MSI'));
+    const record = { ...input, id };
+    this.items[index] = record;
     return ok(record);
   }
 
@@ -621,12 +695,21 @@ export class InMemorySettlementRepository implements SettlementRepository {
   async list(): Promise<Result<SettlementRecord[], DataError>> {
     return ok([...this.items]);
   }
-  async create(input: Omit<SettlementRecord, 'id'>): Promise<Result<SettlementRecord, DataError>> {
-    const record = { ...input, id: nextId('settle') };
+  constructor(private readonly userId = 'user-1') {}
+  async create(input: SettlementInput): Promise<Result<SettlementRecord, DataError>> {
+    const record = { ...input, id: nextId('settle'), createdBy: this.userId };
     this.items.push(record);
     return ok(record);
   }
+  async remove(id: string): Promise<Result<void, DataError>> {
+    const index = this.items.findIndex((item) => item.id === id);
+    if (index >= 0) this.items.splice(index, 1);
+    return ok(undefined);
+  }
 }
+
+/** Fecha fija de los abonos en memoria (las pruebas no dependen de ella). */
+const PAYMENT_DATE = CalendarDate.parse('2026-12-08');
 
 export class InMemoryLoanRepository implements LoanRepository {
   readonly items: LoanRecord[] = [];
@@ -642,7 +725,25 @@ export class InMemoryLoanRepository implements LoanRepository {
     const index = this.items.findIndex((loan) => loan.id === loanId);
     const loan = this.items[index];
     if (!loan) return err(notFound('Préstamo'));
-    this.items[index] = { ...loan, payments: [...loan.payments, amount] };
+    const payment = { id: nextId('payment'), amount, paidOn: PAYMENT_DATE };
+    this.items[index] = { ...loan, payments: [...loan.payments, payment] };
+    return ok(undefined);
+  }
+  async update(id: string, input: LoanInput): Promise<Result<LoanRecord, DataError>> {
+    const index = this.items.findIndex((loan) => loan.id === id);
+    const loan = this.items[index];
+    if (!loan) return err(notFound('Préstamo'));
+    const updated = { ...loan, ...input };
+    this.items[index] = updated;
+    return ok(updated);
+  }
+  async removePayment(paymentId: string): Promise<Result<void, DataError>> {
+    this.items.forEach((loan, index) => {
+      this.items[index] = {
+        ...loan,
+        payments: loan.payments.filter((payment) => payment.id !== paymentId),
+      };
+    });
     return ok(undefined);
   }
   async remove(id: string): Promise<Result<void, DataError>> {
@@ -707,6 +808,14 @@ export class InMemoryMoneyDateRepository implements MoneyDateRepository {
     this.items.push(item);
     return ok(item);
   }
+  async update(id: string, agreements: string): Promise<Result<MoneyDate, DataError>> {
+    const index = this.items.findIndex((item) => item.id === id);
+    const current = this.items[index];
+    if (!current) return err(notFound('Cita de dinero'));
+    const updated = { ...current, agreements };
+    this.items[index] = updated;
+    return ok(updated);
+  }
 }
 
 export class InMemoryTipRepository implements TipRepository {
@@ -742,6 +851,13 @@ export class InMemoryProjectRepository implements ProjectRepository {
   async create(input: ProjectInput): Promise<Result<Project, DataError>> {
     const project = { ...input, id: nextId('project') };
     this.items.push(project);
+    return ok(project);
+  }
+  async update(id: string, input: ProjectInput): Promise<Result<Project, DataError>> {
+    const index = this.items.findIndex((project) => project.id === id);
+    if (index < 0) return err(notFound('Proyecto'));
+    const project = { ...input, id };
+    this.items[index] = project;
     return ok(project);
   }
   async archive(id: string): Promise<Result<void, DataError>> {

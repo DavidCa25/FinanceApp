@@ -1,7 +1,9 @@
+import type { InstallmentRecord } from '@nido/application';
 import { CalendarDate, Money, simulateInstallment } from '@nido/domain';
 import {
   Button,
   ChipGroup,
+  ConfirmButton,
   DateField,
   EmptyState,
   formatCurrency,
@@ -23,36 +25,58 @@ import { errorMessage } from '@/shared/data/result-query';
 import { useInstallmentActions, useInstallments } from '../hooks/use-control';
 import { INSTALLMENT_MONTH_OPTIONS, strings } from '../strings';
 
-type MonthOption = (typeof INSTALLMENT_MONTH_OPTIONS)[number];
-const monthOptions = INSTALLMENT_MONTH_OPTIONS.map((value) => ({ value, label: `${value} MSI` }));
+type MonthOption = string;
+const toMonthOption = (value: string) => ({ value, label: `${value} MSI` });
+const monthOptions = INSTALLMENT_MONTH_OPTIONS.map(toMonthOption);
 const DEFAULT_MONTHS: MonthOption = '12';
+
+/** Las opciones comunes, más los meses de una compra detectada que no estén en la lista (ej. 15). */
+const monthOptionsFor = (months?: number) =>
+  months === undefined || monthOptions.some((option) => option.value === String(months))
+    ? monthOptions
+    : [...monthOptions, toMonthOption(String(months))];
 
 const pesos = (text: string): Money | null => {
   const money = Money.fromPesos(Number(text.replace(/,/g, '')));
   return money.ok && money.value.cents > 0 ? money.value : null;
 };
 
-function AddInstallment({ today }: { readonly today: CalendarDate }) {
+/** Alta de una compra a MSI, o corrección de una existente si recibe `record`. */
+function InstallmentForm({
+  today,
+  record,
+  onDone,
+}: {
+  readonly today: CalendarDate;
+  readonly record?: InstallmentRecord;
+  readonly onDone?: () => void;
+}) {
   const { save } = useInstallmentActions();
-  const [description, setDescription] = useState('');
-  const [total, setTotal] = useState('');
-  const [months, setMonths] = useState<MonthOption>(DEFAULT_MONTHS);
-  const [firstPayment, setFirstPayment] = useState(today.toISO());
+  const [description, setDescription] = useState(record?.description ?? '');
+  const [total, setTotal] = useState(record ? String(record.total.toPesos()) : '');
+  const [months, setMonths] = useState<MonthOption>(
+    record ? String(record.months) : DEFAULT_MONTHS,
+  );
+  const [firstPayment, setFirstPayment] = useState(record?.firstPayment.toISO() ?? today.toISO());
   const amount = pesos(total);
 
   const submit = () => {
     if (!amount) return;
     save.mutate(
       {
-        description,
-        total: amount,
-        months: Number(months),
-        firstPayment: CalendarDate.parse(firstPayment),
-        accountId: null,
-        visibility: 'shared',
+        input: {
+          description,
+          total: amount,
+          months: Number(months),
+          firstPayment: CalendarDate.parse(firstPayment),
+          accountId: record?.accountId ?? null,
+          visibility: record?.visibility ?? 'shared',
+        },
+        ...(record ? { id: record.id } : {}),
       },
       {
         onSuccess: () => {
+          if (onDone) return onDone();
           setDescription('');
           setTotal('');
         },
@@ -61,7 +85,11 @@ function AddInstallment({ today }: { readonly today: CalendarDate }) {
   };
 
   return (
-    <Section title={strings.installments.addTitle}>
+    <Section
+      title={
+        record ? strings.installments.editTitle(record.description) : strings.installments.addTitle
+      }
+    >
       <Surface padding="md">
         <Stack gap="sm">
           <TextField
@@ -78,7 +106,7 @@ function AddInstallment({ today }: { readonly today: CalendarDate }) {
           />
           <ChipGroup
             accessibilityLabel={strings.installments.months}
-            options={monthOptions}
+            options={monthOptionsFor(record?.months)}
             value={months}
             onChange={setMonths}
           />
@@ -93,12 +121,15 @@ function AddInstallment({ today }: { readonly today: CalendarDate }) {
             </Text>
           ) : null}
           <Button
-            label={strings.installments.save}
+            label={record ? strings.installments.saveChanges : strings.installments.save}
             onPress={submit}
             disabled={!amount || !description.trim()}
             loading={save.isPending}
             fullWidth
           />
+          {onDone ? (
+            <Button label={strings.installments.cancel} variant="ghost" onPress={onDone} />
+          ) : null}
         </Stack>
       </Surface>
     </Section>
@@ -144,6 +175,8 @@ export function InstallmentsScreen({ onBack }: { readonly onBack: () => void }) 
   const { remove } = useInstallmentActions();
   const today = useContainer().today();
   const plans = overview.data?.plans ?? [];
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const editing = plans.find((plan) => plan.record.id === editingId)?.record;
 
   return (
     <Screen>
@@ -182,11 +215,20 @@ export function InstallmentsScreen({ onBack }: { readonly onBack: () => void }) 
                       : `${strings.installments.progress(plan.paidMonths, plan.record.months)} · ${formatCurrency(plan.monthlyPayment.cents)}/mes`
                   }
                   trailing={
-                    <Button
-                      label={strings.installments.remove}
-                      variant="ghost"
-                      onPress={() => remove.mutate(plan.record.id)}
-                    />
+                    <Stack gap="xxs" align="flex-end">
+                      <Button
+                        label={strings.installments.edit}
+                        variant="ghost"
+                        onPress={() => setEditingId(plan.record.id)}
+                      />
+                      <ConfirmButton
+                        label={strings.installments.remove}
+                        question={strings.installments.removeQuestion}
+                        confirmLabel={strings.installments.removeConfirm}
+                        onConfirm={() => remove.mutate(plan.record.id)}
+                        loading={remove.isPending}
+                      />
+                    </Stack>
                   }
                 />
                 <ProgressBar
@@ -202,7 +244,16 @@ export function InstallmentsScreen({ onBack }: { readonly onBack: () => void }) 
         )}
       </QueryState>
       <Simulator today={today} />
-      <AddInstallment today={today} />
+      {editing ? (
+        <InstallmentForm
+          key={editing.id}
+          today={today}
+          record={editing}
+          onDone={() => setEditingId(null)}
+        />
+      ) : (
+        <InstallmentForm today={today} />
+      )}
     </Screen>
   );
 }

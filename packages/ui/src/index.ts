@@ -2,6 +2,7 @@ export * from './components/avatar';
 export * from './components/badge';
 export * from './components/button';
 export * from './components/chip';
+export * from './components/confirm-button';
 export * from './components/date-field';
 export * from './components/icon-button';
 export * from './components/logo';

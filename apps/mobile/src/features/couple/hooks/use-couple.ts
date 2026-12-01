@@ -20,6 +20,15 @@ export const useSettle = () => {
   });
 };
 
+export const useRemoveSettlement = () => {
+  const { couple } = useContainer();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => unwrap(couple.removeSettlement.execute(id)),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.couple }),
+  });
+};
+
 export const useLoans = () => {
   const { couple } = useContainer();
   return useQuery({ queryKey: queryKeys.loans, queryFn: () => unwrap(couple.loans.execute()) });
@@ -31,7 +40,12 @@ export const useLoanActions = () => {
   const onSuccess = () => queryClient.invalidateQueries({ queryKey: queryKeys.loans });
   return {
     save: useMutation({
-      mutationFn: (input: LoanInput) => unwrap(couple.saveLoan.execute(input)),
+      mutationFn: ({ input, id }: { input: LoanInput; id?: string }) =>
+        unwrap(couple.saveLoan.execute(input, id)),
+      onSuccess,
+    }),
+    undoPayment: useMutation({
+      mutationFn: (paymentId: string) => unwrap(couple.removeLoanPayment.execute(paymentId)),
       onSuccess,
     }),
     pay: useMutation({

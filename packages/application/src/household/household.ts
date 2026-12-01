@@ -32,6 +32,7 @@ export type HouseholdError = DomainError<HouseholdErrorCode> | DataError;
 export interface HouseholdRepository {
   findMine(): Promise<Result<Household | null, DataError>>;
   create(name: string): Promise<Result<string, HouseholdError>>;
+  rename(name: string): Promise<Result<void, DataError>>;
   createInvite(): Promise<Result<HouseholdInvite, HouseholdError>>;
   join(code: string): Promise<Result<string, HouseholdError>>;
 }

@@ -83,6 +83,16 @@ export class SupabaseHouseholdRepository implements HouseholdRepository {
     });
   }
 
+  async rename(name: string): Promise<Result<void, DataError>> {
+    const householdId = await this.context.householdId();
+    if (!householdId.ok) return householdId;
+    const { error } = await this.context.client
+      .from('households')
+      .update({ name })
+      .eq('id', householdId.value);
+    return error ? err(toDataError(error)) : ok(undefined);
+  }
+
   async create(name: string): Promise<Result<string, HouseholdError>> {
     const { data, error } = await this.context.client.rpc('create_household', { p_name: name });
     if (error) return err(toHouseholdError(error));

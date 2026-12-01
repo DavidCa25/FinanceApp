@@ -1,7 +1,7 @@
 -- Etapa de cierre: categorías propias por hogar, proyectos, transferencias y borrar la cuenta.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(10);
+select plan(14);
 
 insert into auth.users (id, email, aud, role) values
   ('00000000-0000-0000-0000-0000000000d1', 'david@test.mx', 'authenticated', 'authenticated'),
@@ -45,6 +45,29 @@ select lives_ok($$ select public.delete_my_account() $$, 'Ajeno borra su cuenta'
 reset role;
 select is((select count(*)::int from public.households where id = '00000000-0000-0000-0000-0000000000f2'), 0, 'Su hogar vacío también se borra');
 select is((select count(*)::int from auth.users where id = '00000000-0000-0000-0000-0000000000a3'), 0, 'Y su usuario');
+
+-- Corregir lo capturado
+reset role;
+insert into public.loans (id, household_id, created_by, counterparty, direction, principal_cents) values
+  ('00000000-0000-0000-0000-00000000c0c0', '00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000b2', 'Tío', 'lent', 100000);
+insert into public.loan_payments (id, loan_id, amount_cents, created_by) values
+  ('00000000-0000-0000-0000-00000000c0c1', '00000000-0000-0000-0000-00000000c0c0', 20000, '00000000-0000-0000-0000-0000000000b2');
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000b2","role":"authenticated"}', true);
+update public.loans set principal_cents = 150000 where id = '00000000-0000-0000-0000-00000000c0c0';
+select is((select principal_cents from public.loans where id = '00000000-0000-0000-0000-00000000c0c0'), 150000::bigint, 'Quien registró el préstamo lo corrige');
+delete from public.loan_payments where id = '00000000-0000-0000-0000-00000000c0c1';
+select is((select count(*)::int from public.loan_payments), 0, 'Y deshace su abono equivocado');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000d1","role":"authenticated"}', true);
+update public.loans set principal_cents = 1 where id = '00000000-0000-0000-0000-00000000c0c0';
+reset role;
+select is((select principal_cents from public.loans where id = '00000000-0000-0000-0000-00000000c0c0'), 150000::bigint, 'Un préstamo lo corrige solo quien lo registró');
+insert into public.money_dates (id, household_id, created_by, agreements) values
+  ('00000000-0000-0000-0000-00000000d0d0', '00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000b2', 'Ahorrar');
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000b2","role":"authenticated"}', true);
+update public.money_dates set agreements = 'Ahorrar 2,000' where id = '00000000-0000-0000-0000-00000000d0d0';
+select is((select agreements from public.money_dates where id = '00000000-0000-0000-0000-00000000d0d0'), 'Ahorrar 2,000', 'Se corrigen los acuerdos de la cita');
 
 select * from finish();
 rollback;

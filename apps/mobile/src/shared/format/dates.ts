@@ -39,3 +39,20 @@ export const formatIsoDate = (iso: string): string => {
   const [year, month, day] = iso.split('-').map(Number);
   return `${day} ${MONTHS[(month ?? 1) - 1]} ${year}`;
 };
+
+const pad = (value: number) => String(value).padStart(2, '0');
+const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/** Fecha local como «2026-12-01» (lo que usa el campo de fecha). */
+export const toIsoDateInput = (date: Date): string =>
+  `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+
+/** Cambia el día de una fecha conservando su hora; nulo si el texto no es una fecha válida. */
+export const withIsoDate = (original: Date, iso: string): Date | null => {
+  const match = ISO_DATE.exec(iso);
+  if (!match) return null;
+  const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
+  const next = new Date(original);
+  next.setFullYear(year, month - 1, day);
+  return next.getMonth() === month - 1 ? next : null;
+};

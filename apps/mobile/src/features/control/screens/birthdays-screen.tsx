@@ -1,7 +1,9 @@
+import type { Person } from '@nido/application';
 import { CalendarDate, Money } from '@nido/domain';
 import {
   Button,
   Chip,
+  ConfirmButton,
   DateField,
   EmptyState,
   formatCurrency,
@@ -21,30 +23,49 @@ import { formatIsoDate } from '@/shared/format/dates';
 import { useBirthdays, usePersonActions } from '../hooks/use-control';
 import { strings } from '../strings';
 
-function AddPerson() {
+/** Año bisiesto que rellena la fecha cuando no se sabe el año (acepta el 29 de febrero). */
+const PLACEHOLDER_YEAR = 2000;
+const pad = (value: number) => String(value).padStart(2, '0');
+const birthdayText = (person: Person): string =>
+  `${person.birthYear ?? PLACEHOLDER_YEAR}-${pad(person.birthMonth)}-${pad(person.birthDay)}`;
+
+/** Alta de un cumpleaños, o corrección de uno existente si recibe `person`. */
+function PersonForm({
+  person,
+  onDone,
+}: {
+  readonly person?: Person;
+  readonly onDone?: () => void;
+}) {
   const { save } = usePersonActions();
-  const [name, setName] = useState('');
-  const [date, setDate] = useState('');
-  const [knowsYear, setKnowsYear] = useState(true);
-  const [relation, setRelation] = useState('');
-  const [budget, setBudget] = useState('');
-  const [isPrivate, setIsPrivate] = useState(false);
+  const [name, setName] = useState(person?.name ?? '');
+  const [date, setDate] = useState(person ? birthdayText(person) : '');
+  const [knowsYear, setKnowsYear] = useState(person ? person.birthYear !== null : true);
+  const [relation, setRelation] = useState(person?.relation ?? '');
+  const [budget, setBudget] = useState(
+    person?.giftBudget ? String(person.giftBudget.toPesos()) : '',
+  );
+  const [isPrivate, setIsPrivate] = useState(person?.visibility === 'private');
 
   const submit = () => {
     const birthday = CalendarDate.parse(date);
     const gift = Money.fromPesos(Number(budget));
     save.mutate(
       {
-        name,
-        relation: relation.trim() || null,
-        birthMonth: birthday.month,
-        birthDay: birthday.day,
-        birthYear: knowsYear ? birthday.year : null,
-        giftBudget: budget && gift.ok && gift.value.cents > 0 ? gift.value : null,
-        visibility: isPrivate ? 'private' : 'shared',
+        input: {
+          name,
+          relation: relation.trim() || null,
+          birthMonth: birthday.month,
+          birthDay: birthday.day,
+          birthYear: knowsYear ? birthday.year : null,
+          giftBudget: budget && gift.ok && gift.value.cents > 0 ? gift.value : null,
+          visibility: isPrivate ? 'private' : 'shared',
+        },
+        ...(person ? { id: person.id } : {}),
       },
       {
         onSuccess: () => {
+          if (onDone) return onDone();
           setName('');
           setDate('');
           setRelation('');
@@ -55,7 +76,7 @@ function AddPerson() {
   };
 
   return (
-    <Section title={strings.birthdays.addTitle}>
+    <Section title={person ? strings.birthdays.editTitle(person.name) : strings.birthdays.addTitle}>
       <Surface padding="md">
         <Stack gap="sm">
           <TextField
@@ -94,12 +115,15 @@ function AddPerson() {
             </Text>
           ) : null}
           <Button
-            label={strings.birthdays.save}
+            label={person ? strings.birthdays.saveChanges : strings.birthdays.save}
             onPress={submit}
             disabled={!name.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(date)}
             loading={save.isPending}
             fullWidth
           />
+          {onDone ? (
+            <Button label={strings.birthdays.cancel} variant="ghost" onPress={onDone} />
+          ) : null}
         </Stack>
       </Surface>
     </Section>
@@ -111,6 +135,8 @@ export function BirthdaysScreen({ onBack }: { readonly onBack: () => void }) {
   const birthdays = useBirthdays();
   const { remove } = usePersonActions();
   const items = birthdays.data ?? [];
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const editing = items.find((item) => item.person.id === editingId)?.person;
   return (
     <Screen>
       <ScreenHeader title={strings.birthdays.title} onBack={onBack} />
@@ -137,18 +163,31 @@ export function BirthdaysScreen({ onBack }: { readonly onBack: () => void }) {
                   .filter(Boolean)
                   .join(' · ')}
                 trailing={
-                  <Button
-                    label={strings.birthdays.remove}
-                    variant="ghost"
-                    onPress={() => remove.mutate(item.person.id)}
-                  />
+                  <Stack gap="xxs" align="flex-end">
+                    <Button
+                      label={strings.birthdays.edit}
+                      variant="ghost"
+                      onPress={() => setEditingId(item.person.id)}
+                    />
+                    <ConfirmButton
+                      label={strings.birthdays.remove}
+                      question={strings.birthdays.removeQuestion}
+                      confirmLabel={strings.birthdays.removeConfirm}
+                      onConfirm={() => remove.mutate(item.person.id)}
+                      loading={remove.isPending}
+                    />
+                  </Stack>
                 }
               />
             ))}
           </Section>
         )}
       </QueryState>
-      <AddPerson />
+      {editing ? (
+        <PersonForm key={editing.id} person={editing} onDone={() => setEditingId(null)} />
+      ) : (
+        <PersonForm />
+      )}
     </Screen>
   );
 }

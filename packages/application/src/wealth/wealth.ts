@@ -59,4 +59,5 @@ export interface MoneyDate {
 export interface MoneyDateRepository {
   list(): Promise<Result<MoneyDate[], DataError>>;
   create(agreements: string, heldOn: CalendarDate): Promise<Result<MoneyDate, DataError>>;
+  update(id: string, agreements: string): Promise<Result<MoneyDate, DataError>>;
 }

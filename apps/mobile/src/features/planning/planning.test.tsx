@@ -4,6 +4,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { createTestPorts, renderWithApp, type TestPorts } from '@/test/test-container';
 import { BudgetScreen } from './screens/budget-screen';
 import { GoalDetailScreen } from './screens/goal-detail-screen';
+import { GoalFormScreen } from './screens/goal-form-screen';
 import { HomeScreen } from './screens/home-screen';
 import { IncomeScreen } from './screens/income-screen';
 
@@ -61,7 +62,7 @@ describe('Inicio', () => {
     await renderWithApp(<HomeScreen {...navigation} />, ports);
     expect(await screen.findByText('$10,420')).toBeTruthy();
     expect(screen.getByText('Playa en familia')).toBeTruthy();
-    expect(screen.getByText('$1,625/quincena')).toBeTruthy();
+    expect(screen.getByText('$1,625 por día de pago')).toBeTruthy();
   });
 });
 
@@ -69,7 +70,10 @@ describe('meta y tabulador', () => {
   test('calcula $1,625 por quincena y lo divide entre los dos', async () => {
     const ports = createTestPorts('2026-11-30T12:00:00');
     const goal = await seedPlaya(ports);
-    await renderWithApp(<GoalDetailScreen id={goal.id} onBack={jest.fn()} />, ports);
+    await renderWithApp(
+      <GoalDetailScreen id={goal.id} onBack={jest.fn()} onEdit={jest.fn()} />,
+      ports,
+    );
     expect(await screen.findByText('16 días de pago hasta la fecha')).toBeTruthy();
     expect(screen.getAllByText('$1,625').length).toBeGreaterThan(1);
     expect(screen.getByText('↳ Anticipo hotel')).toBeTruthy();
@@ -80,10 +84,56 @@ describe('meta y tabulador', () => {
   test('registrar un aporte actualiza lo ahorrado', async () => {
     const ports = createTestPorts('2026-11-30T12:00:00');
     const goal = await seedPlaya(ports);
-    await renderWithApp(<GoalDetailScreen id={goal.id} onBack={jest.fn()} />, ports);
+    await renderWithApp(
+      <GoalDetailScreen id={goal.id} onBack={jest.fn()} onEdit={jest.fn()} />,
+      ports,
+    );
     await fireEvent.changeText(await screen.findByLabelText('Aportar'), '1625');
     await fireEvent.press(screen.getByRole('button', { name: 'Registrar aporte' }));
     await waitFor(() => expect(ports.goals.items[0]?.saved.toPesos()).toBe(7_625));
+  });
+});
+
+describe('corregir una meta', () => {
+  test('edita el monto y conserva el anticipo', async () => {
+    const ports = createTestPorts('2026-11-30T12:00:00');
+    const goal = await seedPlaya(ports);
+    const onDone = jest.fn();
+    await renderWithApp(<GoalFormScreen id={goal.id} onDone={onDone} />, ports);
+    const target = await screen.findByLabelText('Monto total');
+    expect(screen.getByLabelText('Concepto').props.value).toBe('Anticipo hotel');
+    await fireEvent.changeText(target, '40000');
+    await fireEvent.press(screen.getByRole('button', { name: 'Guardar cambios' }));
+    await waitFor(() => expect(onDone).toHaveBeenCalledWith(goal.id));
+    expect(ports.goals.items[0]?.target.toPesos()).toBe(40_000);
+    expect(ports.goals.items[0]?.saved.toPesos()).toBe(6_000);
+    expect(ports.goals.items[0]?.milestones).toHaveLength(1);
+  });
+
+  test('quita un aporte equivocado con confirmación', async () => {
+    const ports = createTestPorts('2026-11-30T12:00:00');
+    const goal = await seedPlaya(ports);
+    await renderWithApp(
+      <GoalDetailScreen id={goal.id} onBack={jest.fn()} onEdit={jest.fn()} />,
+      ports,
+    );
+    await fireEvent.press(await screen.findByRole('button', { name: 'Quitar' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Sí, quitar' }));
+    await waitFor(() => expect(ports.goals.items[0]?.saved.toPesos()).toBe(0));
+  });
+
+  test('archiva la meta con confirmación', async () => {
+    const ports = createTestPorts('2026-11-30T12:00:00');
+    const goal = await seedPlaya(ports);
+    const onBack = jest.fn();
+    await renderWithApp(
+      <GoalDetailScreen id={goal.id} onBack={onBack} onEdit={jest.fn()} />,
+      ports,
+    );
+    await fireEvent.press(await screen.findByRole('button', { name: 'Archivar meta' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Sí, archivar' }));
+    await waitFor(() => expect(onBack).toHaveBeenCalled());
+    expect(ports.goals.items).toHaveLength(0);
   });
 });
 

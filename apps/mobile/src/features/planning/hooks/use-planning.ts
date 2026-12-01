@@ -1,4 +1,4 @@
-import type { GoalInput, IncomeInput } from '@nido/application';
+import type { GoalChanges, GoalInput, IncomeInput } from '@nido/application';
 import type { BudgetConcept, Money, PayScheduleRecord } from '@nido/domain';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useContainer } from '@/composition/container-context';
@@ -115,9 +115,23 @@ export const useGoalActions = () => {
       mutationFn: (input: GoalInput) => unwrap(planning.createGoal.execute(input)),
       onSuccess,
     }),
+    update: useMutation({
+      mutationFn: ({ id, input }: { id: string; input: GoalChanges }) =>
+        unwrap(planning.updateGoal.execute(id, input)),
+      onSuccess,
+    }),
     contribute: useMutation({
       mutationFn: ({ goalId, amount }: { goalId: string; amount: Money }) =>
         unwrap(planning.addContribution.execute(goalId, amount)),
+      onSuccess,
+    }),
+    removeContribution: useMutation({
+      mutationFn: (contributionId: string) =>
+        unwrap(planning.removeContribution.execute(contributionId)),
+      onSuccess,
+    }),
+    archive: useMutation({
+      mutationFn: (id: string) => unwrap(planning.archiveGoal.execute(id)),
       onSuccess,
     }),
   };

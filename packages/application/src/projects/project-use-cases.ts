@@ -111,6 +111,17 @@ export class CreateProject {
   }
 }
 
+/** Renombra un proyecto o cambia su emoji. */
+export class UpdateProject {
+  constructor(private readonly projects: ProjectRepository) {}
+
+  execute(id: string, input: ProjectInput): Promise<Result<Project, DataError>> {
+    if (!input.name.trim())
+      return Promise.resolve(err(validationError('Ponle nombre al proyecto.')));
+    return this.projects.update(id, { ...input, name: input.name.trim() });
+  }
+}
+
 export class ArchiveProject {
   constructor(private readonly projects: ProjectRepository) {}
   execute(id: string) {

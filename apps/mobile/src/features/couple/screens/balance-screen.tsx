@@ -1,5 +1,6 @@
 import {
   Button,
+  ConfirmButton,
   formatCurrency,
   ListRow,
   MoneyText,
@@ -12,17 +13,20 @@ import {
   TextField,
 } from '@nido/ui';
 import { useEffect, useState } from 'react';
+import { useCurrentUser } from '@/features/auth';
 import { QueryState } from '@/shared/components/query-state';
 import { errorMessage } from '@/shared/data/result-query';
 import { formatIsoDate } from '@/shared/format/dates';
 import { moneyFromInput } from '@/shared/format/money-input';
-import { useCoupleBalance, useSettle } from '../hooks/use-couple';
+import { useCoupleBalance, useRemoveSettlement, useSettle } from '../hooks/use-couple';
 import { strings } from '../strings';
 
 /** Saldo entre la pareja: quién le debe a quién y «quedar a mano». */
 export function BalanceScreen({ onBack }: { readonly onBack: () => void }) {
   const overview = useCoupleBalance();
   const settle = useSettle();
+  const removeSettlement = useRemoveSettlement();
+  const myId = useCurrentUser()?.id;
   const data = overview.data;
   const nameOf = (id: string | null) => (id ? (data?.names.get(id) ?? '') : '');
   const [amount, setAmount] = useState('');
@@ -65,6 +69,7 @@ export function BalanceScreen({ onBack }: { readonly onBack: () => void }) {
             <Stack gap="sm">
               <TextField
                 label={strings.balance.settleAmount}
+                hint={strings.balance.settleHint}
                 value={amount}
                 onChangeText={setAmount}
                 inputMode="decimal"
@@ -93,6 +98,19 @@ export function BalanceScreen({ onBack }: { readonly onBack: () => void }) {
                 key={settlement.id}
                 title={strings.balance.paid(nameOf(settlement.fromUser), nameOf(settlement.toUser))}
                 subtitle={`${formatCurrency(settlement.amount.cents)} · ${formatIsoDate(settlement.paidOn.toISO())}`}
+                {...(settlement.createdBy === myId
+                  ? {
+                      trailing: (
+                        <ConfirmButton
+                          label={strings.balance.remove}
+                          question={strings.balance.removeQuestion}
+                          confirmLabel={strings.balance.removeConfirm}
+                          onConfirm={() => removeSettlement.mutate(settlement.id)}
+                          loading={removeSettlement.isPending}
+                        />
+                      ),
+                    }
+                  : {})}
               />
             ))}
           </Section>
