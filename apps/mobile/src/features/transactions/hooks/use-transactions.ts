@@ -91,5 +91,7 @@ export const useQuickEntry = () => {
   return useMutation({
     mutationFn: (input: QuickEntryInput) => unwrap(transactions.quickEntry.execute(input)),
     onSuccess,
+    // Sin señal también se intenta: si falla por red, se guarda en la bandeja de salida del iPhone.
+    networkMode: 'always',
   });
 };

@@ -111,10 +111,14 @@ describe.skipIf(!hasLocalSupabase)('captura y avisos contra Supabase local', () 
       vapidKeys: createVapidKeyStore(admin),
     });
     const job = new RunAlertsJob(ports);
-    const first = await job.execute();
-    expect(first.ok && first.value.newAlerts).toBeGreaterThanOrEqual(1);
-    const second = await job.execute();
-    expect(second.ok && second.value.newAlerts).toBe(0);
+    const countMine = async () =>
+      (await user.from('alerts').select('id', { count: 'exact', head: true })).count ?? 0;
+    expect((await job.execute()).ok).toBe(true);
+    const afterFirst = await countMine();
+    expect(afterFirst).toBeGreaterThanOrEqual(1);
+    // Otra corrida en el mismo periodo no repite los avisos de este hogar.
+    expect((await job.execute()).ok).toBe(true);
+    expect(await countMine()).toBe(afterFirst);
     const alerts = await user
       .from('alerts')
       .select('rule_id, title')
