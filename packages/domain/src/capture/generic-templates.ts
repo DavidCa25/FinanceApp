@@ -1,13 +1,16 @@
 import { CAPTURE_CHANNELS, type MessageTemplate } from './message-template';
 
-const AMOUNT = String.raw`(?:MXN|MX)?\s?\$\s?(?<amount>[0-9][0-9.,]*)`;
-const LAST4 = String.raw`(?:terminaci[oó]n|term\.?|termina en|con terminaci[oó]n|\*{1,4}|x{2,4})\s*(?<last4>[0-9]{4})`;
+const CURRENCY = String.raw`(?<currency>MXN|USD|EUR|GBP|CAD)?`;
+const AMOUNT = String.raw`${CURRENCY}\s?(?:MX)?\$?\s?(?<amount>[0-9][0-9.,]*)`;
+const LAST4 = String.raw`(?:terminaci[oó]n|terminada en|termina en|term\.?|tarjeta|\*{1,4}|x{2,4})\s*(?<last4>[0-9]{4})\b`;
 const MERCHANT = String.raw`\b(?:en|a|comercio:?)\s+(?<merchant>[^$]+?)(?=\s+(?:con|por|el|de tu|tarjeta|cuenta|aprobad|autorizad|realizad)\b|[.,]|$)`;
 
+/** Dato opcional en cualquier parte del resto del texto (se captura si existe). */
+const optional = (pattern: string): string => `(?=(?:.*?${pattern})?)`;
+
 /**
- * Plantillas genéricas para avisos en español de México. Cubren la frase típica
- * «compra por $X en COMERCIO con tu tarjeta terminación 1234» en cualquier orden.
- * Las plantillas de cada banco (con avisos reales) se agregan antes que estas.
+ * Plantillas genéricas para avisos en español. Cubren las frases típicas de compra en
+ * cualquier orden. Las plantillas de cada banco (`BANK_MESSAGE_TEMPLATES`) se prueban antes.
  */
 export const GENERIC_MESSAGE_TEMPLATES: readonly MessageTemplate[] = [
   {
@@ -15,15 +18,27 @@ export const GENERIC_MESSAGE_TEMPLATES: readonly MessageTemplate[] = [
     bankId: null,
     channels: CAPTURE_CHANNELS,
     detect: /devoluci[oó]n|reembolso|reverso|cancelaci[oó]n de (?:compra|cargo)/i,
-    extract: new RegExp(`${AMOUNT}(?:.*?${MERCHANT})?`, 'i'),
+    extract: new RegExp(`\\$\\s?(?<amount>[0-9][0-9.,]*)(?:.*?${MERCHANT})?`, 'i'),
     kind: 'refund',
+  },
+  {
+    // «Consumo en COMERCIO. Se realizó una compra el 21/04/20 a tu tarjeta 6543, por un monto de $308.4»
+    id: 'generic-consumo-title',
+    bankId: null,
+    channels: CAPTURE_CHANNELS,
+    detect: /^consumo en /i,
+    extract: new RegExp(
+      `^consumo en\\s+(?<merchant>.+?)\\.\\s${optional(String.raw`\bel\s+(?<date>\d{1,2}/\d{1,2}/\d{2,4})`)}${optional(LAST4)}.*?monto de\\s+${AMOUNT}`,
+      'i',
+    ),
+    kind: 'charge',
   },
   {
     id: 'generic-merchant-after-amount',
     bankId: null,
     channels: CAPTURE_CHANNELS,
     detect: /compra|cargo|pago|consumo|retiro/i,
-    extract: new RegExp(`${AMOUNT}.*?${MERCHANT}(?:.*?${LAST4})?`, 'i'),
+    extract: new RegExp(`(?:por|de)\\s+${AMOUNT}.*?${MERCHANT}(?:.*?${LAST4})?`, 'i'),
     kind: 'charge',
   },
   {
@@ -42,7 +57,7 @@ export const GENERIC_MESSAGE_TEMPLATES: readonly MessageTemplate[] = [
     bankId: null,
     channels: CAPTURE_CHANNELS,
     detect: /compra|cargo|consumo/i,
-    extract: new RegExp(`${AMOUNT}(?:.*?${LAST4})?`, 'i'),
+    extract: new RegExp(`\\$\\s?(?<amount>[0-9][0-9.,]*)(?:.*?${LAST4})?`, 'i'),
     kind: 'charge',
   },
 ];

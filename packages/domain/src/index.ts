@@ -2,6 +2,7 @@ export * from './alerts/alert';
 export * from './alerts/alert-rules';
 export * from './budget/budget';
 export * from './calendar/calendar-date';
+export * from './capture/bank-templates';
 export * from './capture/dedupe';
 export * from './capture/generic-templates';
 export * from './capture/message-template';
