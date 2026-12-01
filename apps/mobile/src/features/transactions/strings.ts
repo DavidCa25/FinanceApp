@@ -12,6 +12,8 @@ export const sourceLabel: Record<TransactionSource, string> = {
   receipt: 'Ticket',
 };
 
+export const kindLabel = { transfer: 'Transferencia', refund: 'Devolución' } as const;
+
 /** Deducciones personales comunes del SAT (la lista completa vive en el dominio). */
 export const deductibleOptions: ReadonlyArray<{ value: DeductibleKind | 'none'; label: string }> = [
   { value: 'none', label: 'No' },
@@ -41,6 +43,14 @@ export const strings = {
     kindLabel: 'Tipo de movimiento',
     expense: 'Gasto',
     income: 'Ingreso',
+    transfer: 'Transferencia',
+    from: 'De la cuenta',
+    to: 'A la cuenta',
+    project: 'Proyecto',
+    noProject: 'Ninguno',
+    queuedTitle: 'Guardado sin señal',
+    queuedBody: 'Se guardó en tu iPhone con su hora y se subirá solo cuando vuelva el internet.',
+    done: 'Listo',
     merchantLabel: '¿En qué?',
     merchantPlaceholder: 'Ej. Tacos, Superama, gasolina',
     category: 'Categoría',
@@ -89,6 +99,9 @@ export const strings = {
     partnerShare: 'A tu pareja le toca',
     privateHint: 'Privado: tu pareja no lo ve.',
     deductible: 'Deducible de impuestos',
+    receipt: 'Foto del ticket',
+    addReceipt: 'Agregar foto del ticket',
+    replaceReceipt: 'Cambiar foto del ticket',
   },
   loadError: 'No pudimos cargar la información.',
   retry: 'Reintentar',

@@ -1,6 +1,7 @@
 import type { AuthGateway, AuthSession } from '@nido/application';
 import {
   FixedClock,
+  InMemoryAccountLifecycle,
   InMemoryAccountRepository,
   InMemoryAlertRepository,
   InMemoryAnnualExpenseRepository,
@@ -16,9 +17,12 @@ import {
   InMemoryLoanRepository,
   InMemoryMoneyDateRepository,
   InMemoryNetWorthHistoryRepository,
+  InMemoryOfflineQueue,
   InMemoryPayScheduleRepository,
   InMemoryPersonRepository,
+  InMemoryProjectRepository,
   InMemoryPushSubscriptionRepository,
+  InMemoryReceiptStorage,
   InMemoryRuleSettingsRepository,
   InMemorySettlementRepository,
   InMemorySubscriptionDecisionRepository,
@@ -74,6 +78,11 @@ export const createTestPorts = (today = '2026-12-06T12:00:00') => ({
   netWorthHistory: new InMemoryNetWorthHistoryRepository(),
   moneyDates: new InMemoryMoneyDateRepository(),
   tips: new InMemoryTipRepository(),
+  projects: new InMemoryProjectRepository(),
+  receipts: new InMemoryReceiptStorage(),
+  lifecycle: new InMemoryAccountLifecycle(),
+  offlineQueue: new InMemoryOfflineQueue(),
+  newLocalId: () => 'local-1',
   clock: new FixedClock(today),
 });
 

@@ -32,4 +32,8 @@ export const queryKeys = {
   moneyDates: ['wealth', 'money-dates'] as const,
   advisor: ['transactions', 'advisor'] as const,
   todayTip: ['advisor', 'today'] as const,
+  projects: ['transactions', 'projects'] as const,
+  project: (id: string) => ['transactions', 'projects', id] as const,
+  debtPlan: ['transactions', 'debt-plan'] as const,
+  offline: ['offline'] as const,
 };

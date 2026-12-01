@@ -1,6 +1,7 @@
 import {
   createSupabaseClient,
   createSystemClock,
+  SupabaseAccountLifecycle,
   SupabaseAccountRepository,
   SupabaseAlertRepository,
   SupabaseAnnualExpenseRepository,
@@ -21,7 +22,9 @@ import {
   SupabaseNetWorthHistoryRepository,
   SupabasePayScheduleRepository,
   SupabasePersonRepository,
+  SupabaseProjectRepository,
   SupabasePushSubscriptionRepository,
+  SupabaseReceiptStorage,
   SupabaseRuleSettingsRepository,
   SupabaseSettlementRepository,
   SupabaseSubscriptionDecisionRepository,
@@ -29,6 +32,7 @@ import {
   SupabaseTransactionRepository,
 } from '@nido/infrastructure';
 import { type AppConfig, loadAppConfig } from '@/config/env';
+import { newLocalId, offlineQueueStorage } from './offline-queue-storage';
 import { detectSessionInUrl, sessionStorage } from './platform-auth';
 import { type AppContainer, buildUseCases } from './use-cases';
 
@@ -78,6 +82,11 @@ export const createContainer = (config: AppConfig = loadAppConfig()): AppContain
         netWorthHistory: new SupabaseNetWorthHistoryRepository(context),
         moneyDates: new SupabaseMoneyDateRepository(context),
         tips: new SupabaseTipRepository(context),
+        projects: new SupabaseProjectRepository(context),
+        receipts: new SupabaseReceiptStorage(context),
+        lifecycle: new SupabaseAccountLifecycle(context),
+        offlineQueue: offlineQueueStorage,
+        newLocalId,
         clock: createSystemClock(),
       },
       `${config.apiUrl}/calendar`,

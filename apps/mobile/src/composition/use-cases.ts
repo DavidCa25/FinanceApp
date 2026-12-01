@@ -1,4 +1,5 @@
 import {
+  type AccountLifecycle,
   type AccountRepository,
   AddGoalContribution,
   AddLoanPayment,
@@ -6,6 +7,8 @@ import {
   type AnnualExpenseRepository,
   AnswerTip,
   ArchiveAccount,
+  ArchiveProject,
+  AttachReceipt,
   type AuthGateway,
   type BudgetRepository,
   type CalendarLinkRepository,
@@ -15,15 +18,20 @@ import {
   ConfirmAllInbox,
   ConfirmInboxItem,
   CreateCalendarLink,
+  CreateCategory,
   CreateGoal,
   CreateHousehold,
   CreateHouseholdInvite,
   CreateIngestToken,
+  CreateProject,
   DecideSubscription,
+  DeleteMyAccount,
   DisablePushNotifications,
   DiscardInboxItem,
   DiscardUnrecognizedEvent,
   EnablePushNotifications,
+  ExportTransactions,
+  FlushOfflineQueue,
   ForgetLearnedTemplate,
   GetAccountsOverview,
   GetAdvisorOverview,
@@ -31,6 +39,7 @@ import {
   GetAnnualPlan,
   GetBudgetOverview,
   GetCoupleBalance,
+  GetDebtPlan,
   GetDeductibles,
   GetHomeSummary,
   GetInstallments,
@@ -38,6 +47,8 @@ import {
   GetMyHousehold,
   GetMyPaySchedule,
   GetNetWorth,
+  GetProjectDetail,
+  GetReceiptUrl,
   GetReports,
   GetRuleSettings,
   GetSubscriptions,
@@ -60,6 +71,8 @@ import {
   ListIngestTokens,
   ListLearnedTemplates,
   ListMoneyDates,
+  ListOfflineQueue,
+  ListProjects,
   ListTipHistory,
   ListTransactions,
   ListUnrecognizedEvents,
@@ -68,13 +81,18 @@ import {
   type MoneyDateRepository,
   type NetWorthHistoryRepository,
   ObserveSession,
+  type OfflineQueue,
   type PayScheduleRepository,
   type PersonRepository,
   PlanGoal,
+  type ProjectRepository,
   type PushSubscriptionRepository,
+  type ReceiptStorage,
   RecordQuickEntry,
+  RecordQuickEntryOffline,
   RecordSettlement,
   RemoveAnnualExpense,
+  RemoveCategory,
   RemoveIncome,
   RemoveInstallment,
   RemoveInvestment,
@@ -132,6 +150,12 @@ export interface AppPorts {
   readonly netWorthHistory: NetWorthHistoryRepository;
   readonly moneyDates: MoneyDateRepository;
   readonly tips: TipRepository;
+  readonly projects: ProjectRepository;
+  readonly receipts: ReceiptStorage;
+  readonly lifecycle: AccountLifecycle;
+  readonly offlineQueue: OfflineQueue;
+  /** Identificadores locales para la bandeja de salida (fijos en pruebas). */
+  readonly newLocalId: () => string;
   readonly clock: Clock;
 }
 
@@ -163,8 +187,14 @@ export const buildUseCases = (ports: AppPorts, calendarBaseUrl: string) => {
     netWorthHistory,
     moneyDates,
     tips,
+    projects,
+    receipts,
+    lifecycle,
+    offlineQueue,
+    newLocalId,
     clock,
   } = ports;
+  const quickEntry = new RecordQuickEntry(transactions, clock);
   const advisorRepos = {
     households,
     schedules,
@@ -177,6 +207,7 @@ export const buildUseCases = (ports: AppPorts, calendarBaseUrl: string) => {
     investments,
     loans,
     categories,
+    budget,
     clock,
   };
   const learner = new LearnCategoryFromCorrection(capture);
@@ -200,7 +231,7 @@ export const buildUseCases = (ports: AppPorts, calendarBaseUrl: string) => {
       archive: new ArchiveAccount(accounts),
     },
     transactions: {
-      quickEntry: new RecordQuickEntry(transactions, clock),
+      quickEntry: new RecordQuickEntryOffline(quickEntry, offlineQueue, clock, newLocalId),
       listInbox: new ListInbox(transactions),
       confirm: new ConfirmInboxItem(transactions, learner),
       confirmAll: new ConfirmAllInbox(transactions),
@@ -270,7 +301,7 @@ export const buildUseCases = (ports: AppPorts, calendarBaseUrl: string) => {
       removeLoan: new RemoveLoan(loans),
     },
     wealth: {
-      annualPlan: new GetAnnualPlan({ annual: annualExpenses, schedules, clock }),
+      annualPlan: new GetAnnualPlan({ annual: annualExpenses, schedules, people, clock }),
       saveAnnual: new SaveAnnualExpense(annualExpenses),
       removeAnnual: new RemoveAnnualExpense(annualExpenses),
       aguinaldo: new GetAguinaldoPlans({ accounts, annual: annualExpenses, transactions, clock }),
@@ -289,6 +320,25 @@ export const buildUseCases = (ports: AppPorts, calendarBaseUrl: string) => {
       deductibles: new GetDeductibles(transactions, clock),
       moneyDates: new ListMoneyDates(moneyDates),
       saveMoneyDate: new SaveMoneyDate(moneyDates, clock),
+    },
+    projects: {
+      list: new ListProjects(projects, transactions, clock),
+      detail: new GetProjectDetail(projects, transactions, goals),
+      create: new CreateProject(projects),
+      archive: new ArchiveProject(projects),
+    },
+    closing: {
+      createCategory: new CreateCategory(categories),
+      removeCategory: new RemoveCategory(categories),
+      debtPlan: new GetDebtPlan({ accounts, transactions, loans, clock }),
+      exportCsv: new ExportTransactions(transactions, categories),
+      deleteAccount: new DeleteMyAccount(lifecycle),
+      attachReceipt: new AttachReceipt(receipts, transactions),
+      receiptUrl: new GetReceiptUrl(receipts),
+    },
+    offline: {
+      flush: new FlushOfflineQueue(quickEntry, offlineQueue),
+      pending: new ListOfflineQueue(offlineQueue),
     },
     advisor: {
       overview: new GetAdvisorOverview(advisorRepos, tips),
