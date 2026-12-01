@@ -87,7 +87,8 @@ CI corre todo esto en cada Pull Request.
    4. Copia el ID y el secreto del cliente a Supabase › Authentication › Sign In / Providers › Google y actívalo.
 3. **URLs permitidas:** en Supabase › Authentication › URL Configuration:
    - Site URL: la URL de Cloudflare (ej. `https://nido.<tu-subdominio>.workers.dev`).
-   - Redirect URLs: esa misma URL y `http://localhost:8081`.
+   - Redirect URLs: esa misma URL, la de las vistas previas de los PR (`https://*-financeapp.<tu-subdominio>.workers.dev/**`) y `http://localhost:8081`.
+   - Si al volver de Google Safari dice que no puede acceder al servidor, el Site URL sigue en `localhost`: Supabase regresa ahí cuando la dirección de la app no está en la lista.
 
 ## Publicar en Cloudflare (Workers, archivos estáticos)
 

@@ -34,7 +34,7 @@ import {
 } from '@nido/infrastructure';
 import { type AppConfig, loadAppConfig } from '@/config/env';
 import { newLocalId, offlineQueueStorage } from './offline-queue-storage';
-import { detectSessionInUrl, sessionStorage } from './platform-auth';
+import { authRedirectUrl, detectSessionInUrl, sessionStorage } from './platform-auth';
 import { type AppContainer, buildUseCases } from './use-cases';
 
 export type { AppContainer } from './use-cases';
@@ -51,7 +51,7 @@ export const createContainer = (config: AppConfig = loadAppConfig()): AppContain
     ...(sessionStorage ? { storage: sessionStorage } : {}),
   });
   const context = new SupabaseContext(client);
-  const auth = new SupabaseAuthGateway(client, { redirectTo: config.siteUrl });
+  const auth = new SupabaseAuthGateway(client, { redirectTo: authRedirectUrl(config.siteUrl) });
   auth.onSessionChange(() => context.forgetHousehold());
 
   return {
