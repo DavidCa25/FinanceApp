@@ -66,3 +66,37 @@ export const signInContext = async (context: BrowserContext, user: TestUser) => 
     JSON.stringify(user.session),
   ] as const);
 };
+
+const userClient = (user: TestUser) => {
+  const { url, publishableKey } = localSupabase();
+  return createClient(url, publishableKey, {
+    auth: { persistSession: false },
+    global: { headers: { Authorization: `Bearer ${user.session.access_token}` } },
+  });
+};
+
+/** Hogar y clave de atajo listos sin pasar por la pantalla (la creación ya se prueba en la fase 1). */
+export const createHouseholdWithToken = async (user: TestUser, name: string): Promise<string> => {
+  const client = userClient(user);
+  const household = await client.rpc('create_household', { p_name: name });
+  if (household.error) throw household.error;
+  const token = await client.rpc('create_ingest_token', { p_name: 'iPhone E2E' });
+  if (token.error) throw token.error;
+  return token.data as string;
+};
+
+/** Secreto con el que pg_cron llama a la tarea de avisos (solo existe en la base de datos). */
+export const localJobSecret = (): string => {
+  const output = execFileSync(
+    'npx',
+    ['supabase', 'db', 'query', 'select secret from private.job_settings', '-o', 'json'],
+    {
+      cwd: resolve(__dirname, '../..'),
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    },
+  );
+  const secret = (JSON.parse(output) as { rows: Array<{ secret: string }> }).rows[0]?.secret;
+  if (!secret) throw new Error('No hay secreto de tareas en la base local.');
+  return secret;
+};

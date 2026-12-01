@@ -62,9 +62,9 @@ test('David crea el hogar e invita a su pareja con un código', async () => {
 });
 
 test('un pago con Apple Pay llega a la bandeja y se confirma con un toque', async ({ request }) => {
-  await davidPage.goto('/atajo');
+  await davidPage.goto('/fuentes');
   await davidPage.getByLabel('Nombre del dispositivo').fill('iPhone E2E');
-  await davidPage.getByRole('button', { name: 'Crear clave para este iPhone' }).click();
+  await davidPage.getByRole('button', { name: 'Crear clave' }).click();
   const token = (await davidPage.getByText(/^nido_[0-9a-f]{48}$/).textContent())?.trim() ?? '';
 
   const response = await request.post(API_URL, {

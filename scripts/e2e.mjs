@@ -10,6 +10,8 @@ run('pnpm', ['build:web:e2e'], {
   EXPO_PUBLIC_SUPABASE_URL: process.env.SUPABASE_TEST_URL,
   EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.SUPABASE_TEST_PUBLISHABLE_KEY,
   EXPO_PUBLIC_SITE_URL: 'http://localhost:4173',
+  // La API corre aparte en Deno (ver e2e/support/serve-api.mjs).
+  EXPO_PUBLIC_API_URL: 'http://127.0.0.1:8000/api',
   CI: '1',
 });
 run('npx', [
