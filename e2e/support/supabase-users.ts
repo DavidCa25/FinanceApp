@@ -110,3 +110,33 @@ export const localJobSecret = (): string => {
   if (!secret) throw new Error('No hay secreto de tareas en la base local.');
   return secret;
 };
+
+/** Une a la pareja al hogar de otra persona con un código de invitación real. */
+export const joinPartner = async (owner: TestUser, partner: TestUser): Promise<void> => {
+  const invite = await userClient(owner).rpc('create_household_invite');
+  if (invite.error) throw invite.error;
+  const code = (invite.data as Array<{ code: string }>)[0]?.code ?? '';
+  const joined = await userClient(partner).rpc('join_household', { p_code: code });
+  if (joined.error) throw joined.error;
+};
+
+/** Gasto confirmado y compartido, registrado como lo haría la app. */
+export const recordSharedExpense = async (user: TestUser, merchant: string, pesos: number) => {
+  const client = userClient(user);
+  const member = await client
+    .from('household_members')
+    .select('household_id')
+    .eq('user_id', user.id)
+    .single();
+  if (member.error) throw member.error;
+  const inserted = await client.from('transactions').insert({
+    household_id: member.data.household_id,
+    amount_cents: pesos * 100,
+    merchant,
+    category_id: 'groceries',
+    status: 'confirmed',
+    split: 'equal',
+    visibility: 'shared',
+  });
+  if (inserted.error) throw inserted.error;
+};

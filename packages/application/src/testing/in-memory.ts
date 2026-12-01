@@ -1,15 +1,19 @@
 import {
+  type AnnualExpense,
   type BudgetConcept,
   CalendarDate,
   type CategoryId,
+  type DailyTip,
   domainError,
   err,
   type LearnedCategory,
   Money,
   ok,
   type Result,
+  type TipFeedback,
 } from '@nido/domain';
 import type { Account, AccountInput, AccountRepository } from '../accounts/account';
+import type { StoredTip, TipRepository } from '../advisor/advisor';
 import type {
   CaptureRepository,
   LearnedTemplate,
@@ -33,6 +37,13 @@ import type {
   SubscriptionDecision,
   SubscriptionDecisionRepository,
 } from '../control/control';
+import type {
+  LoanInput,
+  LoanRecord,
+  LoanRepository,
+  SettlementRecord,
+  SettlementRepository,
+} from '../couple/couple';
 import type {
   Household,
   HouseholdError,
@@ -63,6 +74,17 @@ import type {
   TransactionRepository,
   TransactionStatus,
 } from '../transactions/transaction';
+import type {
+  AnnualExpenseInput,
+  AnnualExpenseRepository,
+  Investment,
+  InvestmentInput,
+  InvestmentRepository,
+  MoneyDate,
+  MoneyDateRepository,
+  NetWorthHistoryRepository,
+  NetWorthSnapshot,
+} from '../wealth/wealth';
 
 /**
  * Dobles en memoria de los puertos. Sirven para probar casos de uso y pantallas sin red ni base de datos.
@@ -127,7 +149,10 @@ export class InMemoryTransactionRepository implements TransactionRepository {
     const index = this.items.findIndex((t) => t.id === id);
     const current = this.items[index];
     if (!current) return err(notFound('Movimiento'));
-    const updated = { ...current, ...changes };
+    const { deductibleKind, ...rest } = changes;
+    const { deductibleKind: _previous, ...base } = { ...current, ...rest };
+    const kind = deductibleKind === undefined ? current.deductibleKind : deductibleKind;
+    const updated: Transaction = kind ? { ...base, deductibleKind: kind } : base;
     this.items[index] = updated;
     return ok(updated);
   }
@@ -537,5 +562,123 @@ export class InMemoryCalendarLinkRepository implements CalendarLinkRepository {
   async createToken(): Promise<Result<string, DataError>> {
     this.created += 1;
     return ok(`cal_${String(this.created).padStart(48, '0')}`);
+  }
+}
+
+export class InMemorySettlementRepository implements SettlementRepository {
+  readonly items: SettlementRecord[] = [];
+  async list(): Promise<Result<SettlementRecord[], DataError>> {
+    return ok([...this.items]);
+  }
+  async create(input: Omit<SettlementRecord, 'id'>): Promise<Result<SettlementRecord, DataError>> {
+    const record = { ...input, id: nextId('settle') };
+    this.items.push(record);
+    return ok(record);
+  }
+}
+
+export class InMemoryLoanRepository implements LoanRepository {
+  readonly items: LoanRecord[] = [];
+  async list(): Promise<Result<LoanRecord[], DataError>> {
+    return ok([...this.items]);
+  }
+  async create(input: LoanInput): Promise<Result<LoanRecord, DataError>> {
+    const record = { ...input, id: nextId('loan'), payments: [] };
+    this.items.push(record);
+    return ok(record);
+  }
+  async addPayment(loanId: string, amount: Money): Promise<Result<void, DataError>> {
+    const index = this.items.findIndex((loan) => loan.id === loanId);
+    const loan = this.items[index];
+    if (!loan) return err(notFound('Préstamo'));
+    this.items[index] = { ...loan, payments: [...loan.payments, amount] };
+    return ok(undefined);
+  }
+  async remove(id: string): Promise<Result<void, DataError>> {
+    const index = this.items.findIndex((loan) => loan.id === id);
+    if (index >= 0) this.items.splice(index, 1);
+    return ok(undefined);
+  }
+}
+
+class InMemoryList<T extends { id: string }, Input> {
+  readonly items: T[] = [];
+  constructor(private readonly build: (input: Input, id: string) => T) {}
+  async list(): Promise<Result<T[], DataError>> {
+    return ok([...this.items]);
+  }
+  async save(input: Input, id?: string): Promise<Result<T, DataError>> {
+    const item = this.build(input, id ?? nextId('item'));
+    const index = this.items.findIndex((candidate) => candidate.id === item.id);
+    if (index >= 0) this.items[index] = item;
+    else this.items.push(item);
+    return ok(item);
+  }
+  async remove(id: string): Promise<Result<void, DataError>> {
+    const index = this.items.findIndex((item) => item.id === id);
+    if (index >= 0) this.items.splice(index, 1);
+    return ok(undefined);
+  }
+}
+
+export class InMemoryAnnualExpenseRepository
+  extends InMemoryList<AnnualExpense, AnnualExpenseInput>
+  implements AnnualExpenseRepository
+{
+  constructor() {
+    super((input, id) => ({ ...input, id }));
+  }
+}
+
+export class InMemoryInvestmentRepository
+  extends InMemoryList<Investment, InvestmentInput>
+  implements InvestmentRepository
+{
+  constructor(ownerId = 'user-1') {
+    super((input, id) => ({ ...input, id, ownerId, updatedAt: new Date('2026-12-06T12:00:00') }));
+  }
+}
+
+export class InMemoryNetWorthHistoryRepository implements NetWorthHistoryRepository {
+  readonly items: NetWorthSnapshot[] = [];
+  async list(): Promise<Result<NetWorthSnapshot[], DataError>> {
+    return ok([...this.items]);
+  }
+}
+
+export class InMemoryMoneyDateRepository implements MoneyDateRepository {
+  readonly items: MoneyDate[] = [];
+  async list(): Promise<Result<MoneyDate[], DataError>> {
+    return ok([...this.items].reverse());
+  }
+  async create(agreements: string, heldOn: CalendarDate): Promise<Result<MoneyDate, DataError>> {
+    const item = { id: nextId('date'), agreements, heldOn };
+    this.items.push(item);
+    return ok(item);
+  }
+}
+
+export class InMemoryTipRepository implements TipRepository {
+  readonly items: StoredTip[] = [];
+  async history(): Promise<Result<StoredTip[], DataError>> {
+    return ok([...this.items].sort((a, b) => b.date.compareTo(a.date)));
+  }
+  async saveForDate(tip: DailyTip, date: CalendarDate): Promise<Result<StoredTip, DataError>> {
+    const existing = this.items.find((item) => item.date.equals(date));
+    if (existing) return ok(existing);
+    const stored = { ...tip, id: nextId('tip'), date, feedback: null, baseline: null };
+    this.items.push(stored);
+    return ok(stored);
+  }
+  async answer(
+    id: string,
+    feedback: TipFeedback,
+    baseline: number | null,
+  ): Promise<Result<void, DataError>> {
+    const index = this.items.findIndex((item) => item.id === id);
+    const tip = this.items[index];
+    if (!tip) return err(notFound('Consejo'));
+    this.items[index] = { ...tip, feedback, baseline };
+    return ok(undefined);
   }
 }

@@ -26,6 +26,7 @@ export const frequencyOptions: ReadonlyArray<{ value: PayFrequency; label: strin
 
 export const strings = {
   home: {
+    openAdvisor: 'Ver consejero',
     newAlerts: (count: number) => (count === 1 ? '1 aviso nuevo' : `${count} avisos nuevos`),
     greeting: (name: string) => `Hola, ${name}`,
     available: 'Disponible este periodo',

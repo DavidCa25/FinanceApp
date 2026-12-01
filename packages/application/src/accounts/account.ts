@@ -15,6 +15,10 @@ export interface Account {
   readonly creditLimit?: Money;
   readonly statementDay?: number;
   readonly paymentDueDay?: number;
+  /** Saldo actualizado a mano (débito, efectivo, ahorro). */
+  readonly currentBalance?: Money;
+  /** Tasa anual de la tarjeta, para ordenar deudas (avalancha). */
+  readonly annualRatePercent?: number;
   readonly visibility: AccountVisibility;
 }
 

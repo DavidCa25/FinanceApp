@@ -1,14 +1,18 @@
 import {
   CapturePipeline,
   GetCalendarFeed,
+  GetWidgetSummary,
   IngestApplePayPayment,
   RunAlertsJob,
+  RunDailyJob,
 } from '@nido/application';
 import {
   createSupabaseAlertsJobPorts,
   createSupabaseCalendarPorts,
   createSupabaseCapturePorts,
+  createSupabaseDailyJobPorts,
   createSupabaseIngestPorts,
+  createSupabaseWidgetPorts,
   createSystemClock,
   createVapidKeyStore,
 } from '@nido/infrastructure';
@@ -34,6 +38,10 @@ export const createServerApp = (config: ServerConfig) => {
     alertsJob: new RunAlertsJob(
       createSupabaseAlertsJobPorts(admin, clock, { pushSubject: config.supabaseUrl, vapidKeys }),
     ),
+    dailyJob: new RunDailyJob(
+      createSupabaseDailyJobPorts(admin, clock, { pushSubject: config.supabaseUrl, vapidKeys }),
+    ),
+    widget: new GetWidgetSummary(createSupabaseWidgetPorts(admin, clock)),
     calendarFeed: new GetCalendarFeed(createSupabaseCalendarPorts(admin, clock)),
     verifyJobSecret: async (secret) => {
       const { data, error } = await admin.rpc('verify_job_secret', { p_secret: secret });

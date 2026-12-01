@@ -1,4 +1,4 @@
-import type { TransactionSource } from '@nido/application';
+import type { DeductibleKind, TransactionSource } from '@nido/application';
 import type { SplitMode } from '@nido/domain';
 
 export const sourceLabel: Record<TransactionSource, string> = {
@@ -11,6 +11,17 @@ export const sourceLabel: Record<TransactionSource, string> = {
   statement: 'Estado de cuenta',
   receipt: 'Ticket',
 };
+
+/** Deducciones personales comunes del SAT (la lista completa vive en el dominio). */
+export const deductibleOptions: ReadonlyArray<{ value: DeductibleKind | 'none'; label: string }> = [
+  { value: 'none', label: 'No' },
+  { value: 'medical', label: 'Médico' },
+  { value: 'dental', label: 'Dentista' },
+  { value: 'education', label: 'Colegiatura' },
+  { value: 'insurance', label: 'Seguro médico' },
+  { value: 'donation', label: 'Donativo' },
+  { value: 'other', label: 'Otro' },
+];
 
 export const splitOptions: ReadonlyArray<{ value: SplitMode; label: string }> = [
   { value: 'personal', label: 'Mío' },
@@ -77,6 +88,7 @@ export const strings = {
     yourShare: 'Te toca',
     partnerShare: 'A tu pareja le toca',
     privateHint: 'Privado: tu pareja no lo ve.',
+    deductible: 'Deducible de impuestos',
   },
   loadError: 'No pudimos cargar la información.',
   retry: 'Reintentar',

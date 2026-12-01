@@ -16,12 +16,30 @@ export type MoreDestination =
   | 'partner'
   | 'sources'
   | 'calendar'
-  | 'settings';
+  | 'settings'
+  | 'advisor'
+  | 'library'
+  | 'balance'
+  | 'loans'
+  | 'annual'
+  | 'aguinaldo'
+  | 'netWorth'
+  | 'reports'
+  | 'deductibles'
+  | 'moneyDate';
 
 const groups: ReadonlyArray<{
   title: string;
   items: ReadonlyArray<{ to: MoreDestination; label: string; icon: IconName }>;
 }> = [
+  {
+    title: strings.more.advisorGroup,
+    items: [
+      { to: 'advisor', label: strings.more.advisor, icon: 'bolt' },
+      { to: 'moneyDate', label: strings.more.moneyDate, icon: 'couple' },
+      { to: 'library', label: strings.more.library, icon: 'goal' },
+    ],
+  },
   {
     title: strings.more.money,
     items: [
@@ -30,6 +48,8 @@ const groups: ReadonlyArray<{
       { to: 'incomes', label: strings.more.incomes, icon: 'income' },
       { to: 'installments', label: strings.more.installments, icon: 'card' },
       { to: 'subscriptions', label: strings.more.subscriptions, icon: 'wallet' },
+      { to: 'reports', label: strings.more.reports, icon: 'pie' },
+      { to: 'deductibles', label: strings.more.deductibles, icon: 'income' },
     ],
   },
   {
@@ -38,6 +58,9 @@ const groups: ReadonlyArray<{
       { to: 'budget', label: strings.more.budget, icon: 'pie' },
       { to: 'goals', label: strings.more.goals, icon: 'goal' },
       { to: 'birthdays', label: strings.more.birthdays, icon: 'gift' },
+      { to: 'annual', label: strings.more.annual, icon: 'calendar' },
+      { to: 'aguinaldo', label: strings.more.aguinaldo, icon: 'gift' },
+      { to: 'netWorth', label: strings.more.netWorth, icon: 'wallet' },
     ],
   },
   {
@@ -51,6 +74,8 @@ const groups: ReadonlyArray<{
     title: strings.more.household,
     items: [
       { to: 'partner', label: strings.more.partner, icon: 'couple' },
+      { to: 'balance', label: strings.more.balance, icon: 'couple' },
+      { to: 'loans', label: strings.more.loans, icon: 'share' },
       { to: 'sources', label: strings.more.sources, icon: 'bolt' },
       { to: 'calendar', label: strings.more.calendar, icon: 'calendar' },
       { to: 'settings', label: strings.more.settings, icon: 'settings' },

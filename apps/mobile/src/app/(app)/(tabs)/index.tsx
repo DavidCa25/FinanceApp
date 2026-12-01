@@ -10,6 +10,7 @@ export default function HomeRoute() {
       onOpenIncomes={() => router.push('/ingresos')}
       onOpenBudget={() => router.push('/presupuesto')}
       onOpenAlerts={() => router.push('/avisos')}
+      onOpenAdvisor={() => router.push('/consejero')}
     />
   );
 }

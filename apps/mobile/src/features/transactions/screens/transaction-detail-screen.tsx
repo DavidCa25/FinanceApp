@@ -1,4 +1,4 @@
-import type { Transaction, TransactionChanges } from '@nido/application';
+import type { DeductibleKind, Transaction, TransactionChanges } from '@nido/application';
 import type { CategoryId, SplitMode } from '@nido/domain';
 import {
   Button,
@@ -23,7 +23,13 @@ import {
   useTransaction,
   useUpdateTransaction,
 } from '../hooks/use-transactions';
-import { sourceLabel, splitOptions, strings, visibilityOptions } from '../strings';
+import {
+  deductibleOptions,
+  sourceLabel,
+  splitOptions,
+  strings,
+  visibilityOptions,
+} from '../strings';
 
 function TransactionEditor({
   transaction,
@@ -41,7 +47,16 @@ function TransactionEditor({
   const [note, setNote] = useState(transaction.note ?? '');
   const shares = useSplitPreview(transaction, split);
 
-  const changes: TransactionChanges = { categoryId, split, visibility, note: note.trim() || null };
+  const [deductible, setDeductible] = useState<DeductibleKind | 'none'>(
+    transaction.deductibleKind ?? 'none',
+  );
+  const changes: TransactionChanges = {
+    categoryId,
+    split,
+    visibility,
+    note: note.trim() || null,
+    deductibleKind: deductible === 'none' ? null : deductible,
+  };
   const isPending = transaction.status === 'pending';
   const mutation = isPending ? confirm : update;
   const submit = () =>
@@ -109,6 +124,15 @@ function TransactionEditor({
           options={visibilityOptions}
           value={visibility}
           onChange={setVisibility}
+        />
+        <Text variant="label" tone="textSecondary">
+          {strings.detail.deductible}
+        </Text>
+        <ChipGroup
+          accessibilityLabel={strings.detail.deductible}
+          options={deductibleOptions}
+          value={deductible}
+          onChange={setDeductible}
         />
         {visibility === 'private' ? (
           <Text variant="caption" tone="textSecondary">

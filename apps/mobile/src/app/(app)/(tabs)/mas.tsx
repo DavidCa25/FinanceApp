@@ -16,6 +16,16 @@ const ROUTES: Record<MoreDestination, string> = {
   sources: '/fuentes',
   calendar: '/calendario',
   settings: '/ajustes',
+  advisor: '/consejero',
+  library: '/biblioteca',
+  balance: '/saldos',
+  loans: '/prestamos',
+  annual: '/gastos-anuales',
+  aguinaldo: '/aguinaldo',
+  netWorth: '/patrimonio',
+  reports: '/reportes',
+  deductibles: '/deducibles',
+  moneyDate: '/cita',
 };
 
 export default function MoreRoute() {

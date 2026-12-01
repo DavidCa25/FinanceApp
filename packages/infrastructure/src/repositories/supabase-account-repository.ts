@@ -14,11 +14,13 @@ export interface AccountRow {
   credit_limit_cents: number | null;
   statement_day: number | null;
   payment_due_day: number | null;
+  current_balance_cents: number | null;
+  annual_rate_percent: number | string | null;
   visibility: Account['visibility'];
 }
 
 export const ACCOUNT_COLUMNS =
-  'id, owner_id, kind, name, institution, last4, wallet_name, credit_limit_cents, statement_day, payment_due_day, visibility';
+  'id, owner_id, kind, name, institution, last4, wallet_name, credit_limit_cents, statement_day, payment_due_day, current_balance_cents, annual_rate_percent, visibility';
 
 export const toAccount = (row: AccountRow): Account =>
   compact({
@@ -32,6 +34,9 @@ export const toAccount = (row: AccountRow): Account =>
     creditLimit: optionalMoney(row.credit_limit_cents),
     statementDay: row.statement_day ?? undefined,
     paymentDueDay: row.payment_due_day ?? undefined,
+    currentBalance: optionalMoney(row.current_balance_cents),
+    annualRatePercent:
+      row.annual_rate_percent === null ? undefined : Number(row.annual_rate_percent),
     visibility: row.visibility,
   }) as Account;
 
@@ -44,6 +49,8 @@ const toRow = (input: AccountInput) => ({
   credit_limit_cents: input.creditLimit?.cents ?? null,
   statement_day: input.statementDay ?? null,
   payment_due_day: input.paymentDueDay ?? null,
+  current_balance_cents: input.currentBalance?.cents ?? null,
+  annual_rate_percent: input.annualRatePercent ?? null,
   visibility: input.visibility,
 });
 

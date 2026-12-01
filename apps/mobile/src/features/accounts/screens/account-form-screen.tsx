@@ -14,6 +14,11 @@ const toInput = (form: FormState): AccountInput => {
   const isCredit = form.kind === 'credit';
   const limit =
     isCredit && form.limit.trim() ? Money.fromPesos(Number(form.limit.replace(/,/g, ''))) : null;
+  const balance =
+    !isCredit && form.balance.trim()
+      ? Money.fromPesos(Number(form.balance.replace(/,/g, '')))
+      : null;
+  const rate = isCredit && form.rate.trim() ? Number(form.rate) : undefined;
   const statementDay = isCredit ? optionalDay(form.statementDay) : undefined;
   const paymentDueDay = isCredit ? optionalDay(form.paymentDueDay) : undefined;
   const institution = optionalText(form.institution);
@@ -29,6 +34,8 @@ const toInput = (form: FormState): AccountInput => {
     ...(limit?.ok ? { creditLimit: limit.value } : {}),
     ...(statementDay ? { statementDay } : {}),
     ...(paymentDueDay ? { paymentDueDay } : {}),
+    ...(balance?.ok ? { currentBalance: balance.value } : {}),
+    ...(rate !== undefined && Number.isFinite(rate) ? { annualRatePercent: rate } : {}),
   };
 };
 
@@ -41,6 +48,8 @@ interface FormState {
   limit: string;
   statementDay: string;
   paymentDueDay: string;
+  balance: string;
+  rate: string;
   visibility: AccountVisibility;
 }
 
@@ -53,6 +62,8 @@ const formFrom = (account?: Account): FormState => ({
   limit: account?.creditLimit ? String(account.creditLimit.toPesos()) : '',
   statementDay: account?.statementDay ? String(account.statementDay) : '',
   paymentDueDay: account?.paymentDueDay ? String(account.paymentDueDay) : '',
+  balance: account?.currentBalance ? String(account.currentBalance.toPesos()) : '',
+  rate: account?.annualRatePercent !== undefined ? String(account.annualRatePercent) : '',
   visibility: account?.visibility ?? 'shared',
 });
 
@@ -137,8 +148,23 @@ function AccountForm({
               />
             </Stack>
           </Stack>
+          <TextField
+            label={strings.form.rate}
+            hint={strings.form.rateHint}
+            value={form.rate}
+            onChangeText={set('rate')}
+            inputMode="decimal"
+          />
         </>
-      ) : null}
+      ) : (
+        <TextField
+          label={strings.form.balance}
+          hint={strings.form.balanceHint}
+          value={form.balance}
+          onChangeText={set('balance')}
+          inputMode="decimal"
+        />
+      )}
       <Stack gap="xs">
         <Text variant="label" tone="textSecondary">
           {strings.form.visibility}
