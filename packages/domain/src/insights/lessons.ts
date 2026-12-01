@@ -319,3 +319,6 @@ export const LESSONS: readonly Lesson[] = [
     source: 'Gobierno de México, cetesdirecto.com',
   },
 ];
+
+export const isLessonTopic = (value: string): value is LessonTopic =>
+  (LESSON_TOPICS as readonly string[]).includes(value);

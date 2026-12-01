@@ -1,15 +1,19 @@
 import {
+  type AdvisorData,
+  type AdvisorServerPorts,
   type AlertsJobPorts,
   type CalendarFeedPorts,
   CapturePipeline,
   type CapturePorts,
   GetCalendarFeed,
+  GetWidgetSummary,
   IngestApplePayPayment,
   type IngestPorts,
   RunAlertsJob,
+  RunDailyJob,
 } from '@nido/application';
 import { FixedClock } from '@nido/application/testing';
-import { ok } from '@nido/domain';
+import { Money, ok } from '@nido/domain';
 import { createApiApp } from '../src/app';
 
 export const TOKEN = `nido_${'1'.repeat(48)}`;
@@ -80,7 +84,46 @@ export const buildTestApp = () => {
       ok(hash === CALENDAR_TOKEN ? { userId: 'u', householdId: 'h' } : null),
     loadCalendarData: async () => ok({ schedules: [], accounts: [], goals: [], people: [] }),
   };
+  const advisorData: AdvisorData = {
+    householdId: 'h',
+    memberIds: ['u'],
+    schedules: [],
+    incomes: [],
+    accounts: [],
+    transactions: [],
+    installments: [],
+    settings: null,
+    decisions: new Map(),
+    investedTotal: Money.zero(),
+    loansNet: Money.zero(),
+    categoryNames: new Map(),
+  };
+  const advisorPorts: AdvisorServerPorts = {
+    clock,
+    loadAdvisorData: async () => ok(advisorData),
+    tipHistory: async () => ok([]),
+    saveTip: async (_user, _household, date, tip) =>
+      ok({ ...tip, id: 'tip-1', date, feedback: null, baseline: null }),
+  };
   const app = createApiApp({
+    dailyJob: new RunDailyJob({
+      ...advisorPorts,
+      listHouseholdIds: async () => {
+        recorded.jobs += 1;
+        return ok([]);
+      },
+      pushTargets: async () => ok([]),
+      sendPush: async () => 'sent',
+      removePushTarget: async () => undefined,
+      markTipPushed: async () => undefined,
+      saveNetWorthSnapshot: async () => ok(undefined),
+    }),
+    widget: new GetWidgetSummary({
+      ...advisorPorts,
+      hashToken: async (token) => token,
+      findTokenOwner: owner,
+      markTokenUsed: async () => undefined,
+    }),
     ingestApplePay: new IngestApplePayPayment(ingestPorts),
     capture: new CapturePipeline(capturePorts),
     alertsJob: new RunAlertsJob(alertsPorts),

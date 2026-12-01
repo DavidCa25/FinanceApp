@@ -1,6 +1,7 @@
-import { RunAlertsJob } from '@nido/application';
+import { RunAlertsJob, RunDailyJob } from '@nido/application';
 import {
   createSupabaseAlertsJobPorts,
+  createSupabaseDailyJobPorts,
   createSystemClock,
   createVapidKeyStore,
 } from '@nido/infrastructure';
@@ -141,5 +142,35 @@ describe.skipIf(!hasLocalSupabase)('captura y avisos contra Supabase local', () 
     const ics = await response.text();
     expect(ics).toContain('SUMMARY:🎂 Mamá');
     expect(ics).toContain('SUMMARY:💰 Día de pago');
+  });
+
+  it('el widget y la tarea diaria comparten el mismo consejo del día, y se puede responder', async () => {
+    const widget = await app().request('/api/widget', {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    expect(widget.status).toBe(200);
+    const body = (await widget.json()) as { tip: { title: string }; daysLeft: number };
+    expect(body.daysLeft).toBeGreaterThan(0);
+
+    const clock = createSystemClock();
+    const job = new RunDailyJob(
+      createSupabaseDailyJobPorts(admin, clock, {
+        pushSubject: url,
+        vapidKeys: createVapidKeyStore(admin),
+      }),
+    );
+    const report = await job.execute();
+    expect(report.ok).toBe(true);
+
+    const tips = await user.from('daily_tips').select('id, title');
+    expect(tips.data).toHaveLength(1);
+    expect(tips.data?.[0]?.title).toBe(body.tip.title);
+    const answered = await user
+      .from('daily_tips')
+      .update({ feedback: 'helpful', feedback_at: new Date().toISOString() })
+      .eq('id', tips.data?.[0]?.id ?? '');
+    expect(answered.error).toBeNull();
+    const snapshot = await user.from('net_worth_snapshots').select('month');
+    expect(snapshot.data?.length).toBeGreaterThanOrEqual(1);
   });
 });

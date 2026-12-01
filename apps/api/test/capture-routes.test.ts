@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildTestApp, CALENDAR_TOKEN, JOB_SECRET, postJson } from './test-app';
+import { buildTestApp, CALENDAR_TOKEN, JOB_SECRET, postJson, TOKEN } from './test-app';
 
 describe('rutas de captura', () => {
   it('POST /ingest/notification deja el cargo pendiente', async () => {
@@ -84,5 +84,31 @@ describe('rutas de servicio', () => {
     expect(await response.text()).toContain('💰 Día de pago');
     expect((await app.request(`/api/calendar/cal_${'b'.repeat(48)}.ics`)).status).toBe(404);
     expect((await app.request('/api/calendar/cualquier-cosa')).status).toBe(404);
+  });
+});
+
+describe('consejo diario y widget', () => {
+  it('la tarea diaria también pide el secreto', async () => {
+    const { app } = buildTestApp();
+    expect((await postJson(app, '/api/jobs/daily', {}, {})).status).toBe(401);
+    const response = await postJson(app, '/api/jobs/daily', {}, { 'x-nido-job': JOB_SECRET });
+    expect(await response.json()).toEqual({ households: 0, tips: 0, pushesSent: 0 });
+  });
+
+  it('el widget responde el disponible y el consejo del día con la clave del iPhone', async () => {
+    const { app } = buildTestApp();
+    expect((await app.request('/api/widget')).status).toBe(401);
+    const response = await app.request('/api/widget', {
+      headers: { Authorization: `Bearer ${TOKEN}` },
+    });
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as {
+      available: number;
+      daysLeft: number;
+      tip: { title: string };
+    };
+    expect(body.available).toBe(0);
+    expect(body.daysLeft).toBeGreaterThan(0);
+    expect(body.tip.title.length).toBeGreaterThan(3);
   });
 });

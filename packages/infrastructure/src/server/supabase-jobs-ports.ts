@@ -76,6 +76,98 @@ export const createVapidKeyStore = (admin: SupabaseClient) => {
   };
 };
 
+/** Lo que el backend lee de un hogar (con la llave de servicio: todas las cuentas y movimientos). */
+export const loadHouseholdData = async (
+  admin: SupabaseClient,
+  clock: Clock,
+  householdId: string,
+): Promise<Result<HouseholdData, DataError>> => {
+  const since = new Date(clock.now().getTime() - HISTORY_DAYS * MILLISECONDS_PER_DAY).toISOString();
+  const [members, schedules, incomes, accounts, transactions, installments, settings, decisions] =
+    await Promise.all([
+      query<Array<{ user_id: string }>>(
+        admin
+          .from('household_members')
+          .select('user_id')
+          .eq('household_id', householdId)
+          .order('joined_at'),
+      ),
+      query<PayScheduleRow[]>(
+        admin.from('pay_schedules').select(PAY_SCHEDULE_COLUMNS).eq('household_id', householdId),
+      ),
+      query<IncomeRow[]>(
+        admin.from('incomes').select(INCOME_COLUMNS).eq('household_id', householdId),
+      ),
+      query<AccountRow[]>(
+        admin
+          .from('accounts')
+          .select(ACCOUNT_COLUMNS)
+          .eq('household_id', householdId)
+          .is('archived_at', null),
+      ),
+      query<
+        Array<{
+          merchant: string;
+          amount_cents: number;
+          occurred_at: string;
+          category_id: string | null;
+          account_id: string | null;
+          kind: SnapshotTransaction['kind'];
+        }>
+      >(
+        admin
+          .from('transactions')
+          .select('merchant, amount_cents, occurred_at, category_id, account_id, kind')
+          .eq('household_id', householdId)
+          .eq('status', 'confirmed')
+          .gte('occurred_at', since)
+          .limit(HISTORY_LIMIT),
+      ),
+      query<InstallmentRow[]>(
+        admin.from('installment_plans').select(INSTALLMENT_COLUMNS).eq('household_id', householdId),
+      ),
+      query<RuleSettingsRow | null>(
+        admin
+          .from('rule_settings')
+          .select(RULE_SETTINGS_COLUMNS)
+          .eq('household_id', householdId)
+          .maybeSingle(),
+      ),
+      query<Array<{ merchant_key: string; status: SubscriptionDecision }>>(
+        admin
+          .from('subscription_decisions')
+          .select('merchant_key, status')
+          .eq('household_id', householdId),
+      ),
+    ]);
+  if (!members.ok) return members;
+  if (!schedules.ok) return schedules;
+  if (!incomes.ok) return incomes;
+  if (!accounts.ok) return accounts;
+  if (!transactions.ok) return transactions;
+  if (!installments.ok) return installments;
+  if (!settings.ok) return settings;
+  if (!decisions.ok) return decisions;
+  return ok({
+    householdId,
+    memberIds: members.value.map((row) => row.user_id),
+    schedules: schedules.value.map(toMemberSchedule),
+    incomes: incomes.value.map(toIncome),
+    accounts: accounts.value.map(toAccount),
+    transactions: transactions.value.map((row) => ({
+      merchant: row.merchant,
+      amount: moneyFromCents(row.amount_cents),
+      occurredAt: new Date(row.occurred_at),
+      categoryId: toCategory(row.category_id),
+      accountId: row.account_id,
+      kind: row.kind,
+    })),
+    installments: installments.value.map(toInstallment),
+    settings: settings.value ? toRuleSettings(settings.value) : null,
+    decisions: new Map(decisions.value.map((row) => [row.merchant_key, row.status])),
+  });
+};
+
 export const createSupabaseAlertsJobPorts = (
   admin: SupabaseClient,
   clock: Clock,
@@ -88,97 +180,7 @@ export const createSupabaseAlertsJobPorts = (
     return rows.ok ? ok(rows.value.map((row) => row.id)) : rows;
   },
 
-  async loadHouseholdData(householdId): Promise<Result<HouseholdData, DataError>> {
-    const since = new Date(
-      clock.now().getTime() - HISTORY_DAYS * MILLISECONDS_PER_DAY,
-    ).toISOString();
-    const [members, schedules, incomes, accounts, transactions, installments, settings, decisions] =
-      await Promise.all([
-        query<Array<{ user_id: string }>>(
-          admin
-            .from('household_members')
-            .select('user_id')
-            .eq('household_id', householdId)
-            .order('joined_at'),
-        ),
-        query<PayScheduleRow[]>(
-          admin.from('pay_schedules').select(PAY_SCHEDULE_COLUMNS).eq('household_id', householdId),
-        ),
-        query<IncomeRow[]>(
-          admin.from('incomes').select(INCOME_COLUMNS).eq('household_id', householdId),
-        ),
-        query<AccountRow[]>(
-          admin
-            .from('accounts')
-            .select(ACCOUNT_COLUMNS)
-            .eq('household_id', householdId)
-            .is('archived_at', null),
-        ),
-        query<
-          Array<{
-            merchant: string;
-            amount_cents: number;
-            occurred_at: string;
-            category_id: string | null;
-            account_id: string | null;
-            kind: SnapshotTransaction['kind'];
-          }>
-        >(
-          admin
-            .from('transactions')
-            .select('merchant, amount_cents, occurred_at, category_id, account_id, kind')
-            .eq('household_id', householdId)
-            .eq('status', 'confirmed')
-            .gte('occurred_at', since)
-            .limit(HISTORY_LIMIT),
-        ),
-        query<InstallmentRow[]>(
-          admin
-            .from('installment_plans')
-            .select(INSTALLMENT_COLUMNS)
-            .eq('household_id', householdId),
-        ),
-        query<RuleSettingsRow | null>(
-          admin
-            .from('rule_settings')
-            .select(RULE_SETTINGS_COLUMNS)
-            .eq('household_id', householdId)
-            .maybeSingle(),
-        ),
-        query<Array<{ merchant_key: string; status: SubscriptionDecision }>>(
-          admin
-            .from('subscription_decisions')
-            .select('merchant_key, status')
-            .eq('household_id', householdId),
-        ),
-      ]);
-    if (!members.ok) return members;
-    if (!schedules.ok) return schedules;
-    if (!incomes.ok) return incomes;
-    if (!accounts.ok) return accounts;
-    if (!transactions.ok) return transactions;
-    if (!installments.ok) return installments;
-    if (!settings.ok) return settings;
-    if (!decisions.ok) return decisions;
-    return ok({
-      householdId,
-      memberIds: members.value.map((row) => row.user_id),
-      schedules: schedules.value.map(toMemberSchedule),
-      incomes: incomes.value.map(toIncome),
-      accounts: accounts.value.map(toAccount),
-      transactions: transactions.value.map((row) => ({
-        merchant: row.merchant,
-        amount: moneyFromCents(row.amount_cents),
-        occurredAt: new Date(row.occurred_at),
-        categoryId: toCategory(row.category_id),
-        accountId: row.account_id,
-        kind: row.kind,
-      })),
-      installments: installments.value.map(toInstallment),
-      settings: settings.value ? toRuleSettings(settings.value) : null,
-      decisions: new Map(decisions.value.map((row) => [row.merchant_key, row.status])),
-    });
-  },
+  loadHouseholdData: (householdId) => loadHouseholdData(admin, clock, householdId),
 
   async saveNewAlerts(householdId, alerts): Promise<Result<StoredAlert[], DataError>> {
     if (alerts.length === 0) return ok([]);
