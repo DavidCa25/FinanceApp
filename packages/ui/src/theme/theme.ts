@@ -3,7 +3,12 @@ import { MATERIALS, type MaterialRoles, type VisualStyle } from '../tokens/mater
 import { radii, spacing, typography } from '../tokens/scale';
 import type { ColorScheme } from '../tokens/scheme';
 
-export type { MaterialRoles, PickerPresentation, VisualStyle } from '../tokens/materials';
+export type {
+  LayoutRoles,
+  MaterialRoles,
+  PickerPresentation,
+  VisualStyle,
+} from '../tokens/materials';
 export type { ColorScheme } from '../tokens/scheme';
 
 /** Preferencia del usuario: seguir al sistema o fijar un tema. */

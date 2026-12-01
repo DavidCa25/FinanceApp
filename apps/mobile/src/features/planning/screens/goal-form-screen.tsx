@@ -3,14 +3,16 @@ import { CalendarDate, Money } from '@nido/domain';
 import {
   Button,
   DateField,
-  OptionPicker,
+  FormGroup,
   Screen,
   ScreenHeader,
   Section,
+  SegmentRow,
   Stack,
   Surface,
   Text,
   TextField,
+  TextRow,
 } from '@nido/ui';
 import { useState } from 'react';
 import { errorMessage } from '@/shared/data/result-query';
@@ -89,58 +91,50 @@ function GoalForm({
         title={goal ? strings.goalForm.editTitle : strings.goalForm.title}
         onBack={() => onDone()}
       />
-      <TextField
-        label={strings.goalForm.name}
-        placeholder={strings.goalForm.namePlaceholder}
-        value={name}
-        onChangeText={setName}
-      />
-      <Stack direction="row" gap="sm">
-        <Stack fill>
-          <TextField
-            label={strings.goalForm.target}
-            value={target}
-            onChangeText={setTarget}
+      <FormGroup>
+        <TextRow
+          label={strings.goalForm.name}
+          placeholder={strings.goalForm.namePlaceholder}
+          value={name}
+          onChangeText={setName}
+        />
+        <TextRow
+          label={strings.goalForm.target}
+          value={target}
+          onChangeText={setTarget}
+          inputMode="decimal"
+        />
+        {goal ? null : (
+          <TextRow
+            label={strings.goalForm.saved}
+            value={saved}
+            onChangeText={setSaved}
             inputMode="decimal"
           />
-        </Stack>
-        {goal ? null : (
-          <Stack fill>
-            <TextField
-              label={strings.goalForm.saved}
-              value={saved}
-              onChangeText={setSaved}
-              inputMode="decimal"
-            />
-          </Stack>
         )}
-      </Stack>
-      {goal ? (
-        <Text variant="caption" tone="textSecondary">
-          {strings.goalForm.savedHint}
-        </Text>
-      ) : null}
-      <DateField label={strings.goalForm.dueDate} value={dueDate} onChange={setDueDate} />
-      <Stack gap="xs">
-        <Text variant="label" tone="textSecondary">
-          {strings.goalForm.scope}
-        </Text>
-        <OptionPicker
-          accessibilityLabel={strings.goalForm.scope}
+        <SegmentRow
+          label={strings.goalForm.scope}
           options={[
             { value: 'shared', label: strings.goals.shared },
             { value: 'personal', label: strings.goals.mine },
           ]}
           value={scope}
           onChange={setScope}
+          icon="couple"
         />
-      </Stack>
-      <TextField
-        label={strings.goalForm.project}
-        placeholder={strings.goalForm.projectPlaceholder}
-        value={project}
-        onChangeText={setProject}
-      />
+        <TextRow
+          label={strings.goalForm.project}
+          placeholder={strings.goalForm.projectPlaceholder}
+          value={project}
+          onChangeText={setProject}
+        />
+      </FormGroup>
+      {goal ? (
+        <Text variant="caption" tone="textSecondary">
+          {strings.goalForm.savedHint}
+        </Text>
+      ) : null}
+      <DateField label={strings.goalForm.dueDate} value={dueDate} onChange={setDueDate} />
       <Section title={strings.goalForm.milestone}>
         <Surface padding="md">
           <Stack gap="sm">

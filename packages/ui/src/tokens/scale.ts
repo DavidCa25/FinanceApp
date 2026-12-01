@@ -34,6 +34,15 @@ export const fontFamilies = {
 } as const;
 
 export const typography = {
+  /** Monto que se está capturando: la cifra protagonista de la pantalla. */
+  amount: { fontFamily: fontFamilies.display, fontSize: 60, lineHeight: 64, letterSpacing: -2 },
+  /** Signo de pesos junto al monto, cuando el estilo lo separa. */
+  amountSymbol: {
+    fontFamily: fontFamilies.display,
+    fontSize: 28,
+    lineHeight: 40,
+    letterSpacing: 0,
+  },
   hero: { fontFamily: fontFamilies.display, fontSize: 44, lineHeight: 48, letterSpacing: -1.5 },
   title: { fontFamily: fontFamilies.display, fontSize: 30, lineHeight: 36, letterSpacing: -1 },
   heading: { fontFamily: fontFamilies.display, fontSize: 18, lineHeight: 24, letterSpacing: 0 },

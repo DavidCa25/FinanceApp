@@ -104,7 +104,7 @@ test('registro rápido: lo privado no lo ve la pareja', async () => {
     await davidPage.getByRole('button', { name: key, exact: true }).click();
   await expect(davidPage.getByLabel('Monto $500')).toBeVisible();
   await davidPage.getByLabel('¿En qué?').fill('Regalo sorpresa');
-  await davidPage.getByRole('radio', { name: 'Privado' }).click();
+  await davidPage.getByRole('switch', { name: 'Privado' }).click();
   await davidPage.getByRole('button', { name: 'Guardar' }).click();
   await expect(davidPage.getByRole('tab', { name: 'Inicio' })).toBeVisible();
 

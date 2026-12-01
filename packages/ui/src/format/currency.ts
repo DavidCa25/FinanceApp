@@ -21,3 +21,18 @@ export const formatCurrency = (
   const formatter = options.alwaysShowCents || hasCents ? centsFormatter : wholeFormatter;
   return formatter.format(cents / CENTS_PER_UNIT);
 };
+
+export interface CurrencyParts {
+  /** Signo y símbolo antes de la cifra: «$» o «-$». */
+  readonly symbol: string;
+  /** La cifra con separadores: «1,184.50». */
+  readonly digits: string;
+}
+
+const LEADING_SYMBOL = /^(\D*)(.*)$/;
+
+/** Separa el signo de pesos de la cifra para dibujarlos con tamaños distintos. */
+export const splitCurrency = (formatted: string): CurrencyParts => {
+  const match = LEADING_SYMBOL.exec(formatted);
+  return { symbol: match?.[1] ?? '', digits: match?.[2] ?? formatted };
+};

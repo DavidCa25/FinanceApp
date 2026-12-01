@@ -5,6 +5,7 @@ import {
   ConfirmButton,
   DateField,
   EmptyState,
+  FormGroup,
   formatCurrency,
   ListRow,
   MoneyText,
@@ -13,10 +14,12 @@ import {
   Screen,
   ScreenHeader,
   Section,
+  SelectRow,
   Stack,
   Surface,
   Text,
   TextField,
+  TextRow,
 } from '@nido/ui';
 import { useState } from 'react';
 import { useContainer } from '@/composition/container-context';
@@ -90,48 +93,49 @@ function InstallmentForm({
         record ? strings.installments.editTitle(record.description) : strings.installments.addTitle
       }
     >
-      <Surface padding="md">
-        <Stack gap="sm">
-          <TextField
+      <Stack gap="sm">
+        <FormGroup>
+          <TextRow
             label={strings.installments.description}
             placeholder={strings.installments.descriptionPlaceholder}
             value={description}
             onChangeText={setDescription}
           />
-          <TextField
+          <TextRow
             label={strings.installments.total}
             value={total}
             onChangeText={setTotal}
             inputMode="decimal"
           />
-          <OptionPicker
-            accessibilityLabel={strings.installments.months}
+          <SelectRow
+            label={strings.installments.months}
             options={monthOptionsFor(record?.months)}
             value={months}
             onChange={setMonths}
+            icon="calendar"
           />
-          <DateField
-            label={strings.installments.firstPayment}
-            value={firstPayment}
-            onChange={setFirstPayment}
-          />
-          {save.error ? (
-            <Text tone="danger" accessibilityRole="alert">
-              {errorMessage(save.error)}
-            </Text>
-          ) : null}
-          <Button
-            label={record ? strings.installments.saveChanges : strings.installments.save}
-            onPress={submit}
-            disabled={!amount || !description.trim()}
-            loading={save.isPending}
-            fullWidth
-          />
-          {onDone ? (
-            <Button label={strings.installments.cancel} variant="ghost" onPress={onDone} />
-          ) : null}
-        </Stack>
-      </Surface>
+        </FormGroup>
+        <DateField
+          label={strings.installments.firstPayment}
+          value={firstPayment}
+          onChange={setFirstPayment}
+        />
+        {save.error ? (
+          <Text tone="danger" accessibilityRole="alert">
+            {errorMessage(save.error)}
+          </Text>
+        ) : null}
+        <Button
+          label={record ? strings.installments.saveChanges : strings.installments.save}
+          onPress={submit}
+          disabled={!amount || !description.trim()}
+          loading={save.isPending}
+          fullWidth
+        />
+        {onDone ? (
+          <Button label={strings.installments.cancel} variant="ghost" onPress={onDone} />
+        ) : null}
+      </Stack>
     </Section>
   );
 }

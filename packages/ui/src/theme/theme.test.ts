@@ -27,6 +27,19 @@ describe('estilo visual', () => {
     }
   });
 
+  it('cada estilo trae su propia distribución de los patrones de captura', () => {
+    expect(themeFor('glass', 'dark').materials.layout).toEqual({
+      header: 'titled',
+      row: 'inline',
+      amount: 'plain',
+    });
+    expect(themeFor('premium', 'light').materials.layout).toEqual({
+      header: 'toolbar',
+      row: 'stacked',
+      amount: 'split',
+    });
+  });
+
   it('el cristal desenfoca el fondo y premium es opaco', () => {
     expect(themeFor('glass', 'dark').materials.blur).toBeGreaterThan(0);
     expect(themeFor('premium', 'dark').materials.blur).toBe(0);

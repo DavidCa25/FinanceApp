@@ -31,14 +31,9 @@ export const splitOptions: ReadonlyArray<{ value: SplitMode; label: string }> = 
   { value: 'proportional', label: 'Proporcional' },
 ];
 
-export const visibilityOptions = [
-  { value: 'shared', label: 'Compartido' },
-  { value: 'private', label: 'Privado' },
-] as const;
-
 export const strings = {
   quickEntry: {
-    title: 'Registrar',
+    title: 'Nuevo movimiento',
     close: 'Cerrar',
     kindLabel: 'Tipo de movimiento',
     expense: 'Gasto',
@@ -57,9 +52,11 @@ export const strings = {
     account: 'Cuenta',
     noAccount: 'Sin cuenta',
     split: 'De quién',
-    visibility: 'Quién lo ve',
+    privateLabel: 'Privado',
+    privateHint: 'Tu pareja no lo ve',
     save: 'Guardar',
     amountLabel: (amount: string) => `Monto ${amount}`,
+    when: (day: string, time: string) => `${day} · ${time}`,
   },
   inbox: {
     title: 'Bandeja',
@@ -101,7 +98,6 @@ export const strings = {
     notePlaceholder: 'Opcional',
     yourShare: 'Te toca',
     partnerShare: 'A tu pareja le toca',
-    privateHint: 'Privado: tu pareja no lo ve.',
     deductible: 'Deducible de impuestos',
     receipt: 'Foto del ticket',
     openMap: 'Ver dónde fue',

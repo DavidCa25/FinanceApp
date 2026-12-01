@@ -1,31 +1,38 @@
 import type { TransactionKind } from '@nido/application';
 import type { CategoryId, SplitMode } from '@nido/domain';
 import {
+  AmountDisplay,
   applyKeypadKey,
   Button,
+  EntryHeader,
+  FormGroup,
   formatCurrency,
-  IconButton,
   NumericKeypad,
-  OptionPicker,
   Screen,
   SegmentedControl,
-  Stack,
+  SegmentRow,
+  SelectRow,
+  SwitchRow,
   Text,
-  TextField,
+  TextRow,
 } from '@nido/ui';
 import { useMemo, useState } from 'react';
 import { useAccountsOverview } from '@/features/accounts/hooks/use-accounts';
 import { useProjects } from '@/features/projects/hooks/use-projects';
 import { errorMessage } from '@/shared/data/result-query';
+import { formatDayLabel, formatTime } from '@/shared/format/dates';
 import { categoryOptions } from '../category-appearance';
 import { useCategories, useQuickEntry } from '../hooks/use-transactions';
-import { splitOptions, strings, visibilityOptions } from '../strings';
+import { splitOptions, strings } from '../strings';
 
 const NO_ACCOUNT = 'none';
 const NO_PROJECT = 'none';
 const CENTS_PER_PESO = 100;
 
-/** Registro rápido: teclado grande, chips y un botón. Sin formularios largos. */
+/**
+ * Registro rápido: monto, una tarjeta agrupada de filas, teclado y un botón.
+ * La distribución la ponen los patrones según el estilo visual; la pantalla solo compone.
+ */
 export function QuickEntryScreen({ onDone }: { readonly onDone: () => void }) {
   const save = useQuickEntry();
   const categories = useCategories();
@@ -34,6 +41,7 @@ export function QuickEntryScreen({ onDone }: { readonly onDone: () => void }) {
   const [projectId, setProjectId] = useState<string>(NO_PROJECT);
   const [destinationId, setDestinationId] = useState<string>(NO_ACCOUNT);
   const [queued, setQueued] = useState(false);
+  const [openedAt] = useState(() => new Date());
   const [kind, setKind] = useState<TransactionKind>('expense');
   const [amountText, setAmountText] = useState('');
   const [merchant, setMerchant] = useState('');
@@ -102,110 +110,87 @@ export function QuickEntryScreen({ onDone }: { readonly onDone: () => void }) {
 
   return (
     <Screen>
-      <Stack direction="row" align="center" gap="sm">
-        <IconButton icon="close" accessibilityLabel={strings.quickEntry.close} onPress={onDone} />
-        <Stack fill>
-          <SegmentedControl
-            accessibilityLabel={strings.quickEntry.kindLabel}
-            value={kind}
-            onChange={setKind}
-            options={[
-              { value: 'expense', label: strings.quickEntry.expense },
-              { value: 'income', label: strings.quickEntry.income },
-              { value: 'transfer', label: strings.quickEntry.transfer },
-            ]}
-          />
-        </Stack>
-      </Stack>
-
-      <Text
-        variant="hero"
-        align="center"
-        accessibilityLabel={strings.quickEntry.amountLabel(displayAmount)}
+      <EntryHeader
+        title={strings.quickEntry.title}
+        onClose={onDone}
+        closeLabel={strings.quickEntry.close}
       >
-        {displayAmount}
-      </Text>
+        <SegmentedControl
+          accessibilityLabel={strings.quickEntry.kindLabel}
+          value={kind}
+          onChange={setKind}
+          options={[
+            { value: 'expense', label: strings.quickEntry.expense },
+            { value: 'income', label: strings.quickEntry.income },
+            { value: 'transfer', label: strings.quickEntry.transfer },
+          ]}
+        />
+      </EntryHeader>
 
-      <TextField
-        label={strings.quickEntry.merchantLabel}
-        placeholder={strings.quickEntry.merchantPlaceholder}
-        value={merchant}
-        onChangeText={setMerchant}
+      <AmountDisplay
+        cents={amountCents}
+        caption={strings.quickEntry.when(formatDayLabel(openedAt), formatTime(openedAt))}
+        accessibilityLabel={strings.quickEntry.amountLabel(displayAmount)}
       />
-      {isTransfer ? null : (
-        <Stack gap="xs">
-          <Text variant="label" tone="textSecondary">
-            {strings.quickEntry.category}
-          </Text>
-          <OptionPicker
-            accessibilityLabel={strings.quickEntry.category}
+
+      <FormGroup>
+        <TextRow
+          label={strings.quickEntry.merchantLabel}
+          placeholder={strings.quickEntry.merchantPlaceholder}
+          value={merchant}
+          onChangeText={setMerchant}
+        />
+        {isTransfer ? null : (
+          <SelectRow
+            label={strings.quickEntry.category}
             options={categoryChoices}
             value={categoryId}
             onChange={setCategoryId}
+            icon="tag"
           />
-        </Stack>
-      )}
-      <Stack gap="xs">
-        <Text variant="label" tone="textSecondary">
-          {isTransfer ? strings.quickEntry.from : strings.quickEntry.account}
-        </Text>
-        <OptionPicker
-          accessibilityLabel={isTransfer ? strings.quickEntry.from : strings.quickEntry.account}
+        )}
+        <SelectRow
+          label={isTransfer ? strings.quickEntry.from : strings.quickEntry.account}
           options={accountOptions}
           value={accountId}
           onChange={setAccountId}
+          icon="card"
         />
-      </Stack>
-      {isTransfer ? (
-        <Stack gap="xs">
-          <Text variant="label" tone="textSecondary">
-            {strings.quickEntry.to}
-          </Text>
-          <OptionPicker
-            accessibilityLabel={strings.quickEntry.to}
+        {isTransfer ? (
+          <SelectRow
+            label={strings.quickEntry.to}
             options={destinationOptions}
             value={destinationId}
             onChange={setDestinationId}
+            icon="card"
           />
-        </Stack>
-      ) : null}
-      {!isTransfer && (projects.data ?? []).length > 0 ? (
-        <Stack gap="xs">
-          <Text variant="label" tone="textSecondary">
-            {strings.quickEntry.project}
-          </Text>
-          <OptionPicker
-            accessibilityLabel={strings.quickEntry.project}
+        ) : null}
+        {!isTransfer && (projects.data ?? []).length > 0 ? (
+          <SelectRow
+            label={strings.quickEntry.project}
             options={projectOptions}
             value={projectId}
             onChange={setProjectId}
+            icon="goal"
           />
-        </Stack>
-      ) : null}
-      {kind === 'expense' ? (
-        <Stack gap="xs">
-          <Text variant="label" tone="textSecondary">
-            {strings.quickEntry.split}
-          </Text>
-          <OptionPicker
-            accessibilityLabel={strings.quickEntry.split}
+        ) : null}
+        {kind === 'expense' ? (
+          <SegmentRow
+            label={strings.quickEntry.split}
             options={splitOptions}
             value={split}
             onChange={setSplit}
+            icon="couple"
           />
-        </Stack>
-      ) : null}
-      <Stack gap="xs">
-        <Text variant="label" tone="textSecondary">
-          {strings.quickEntry.visibility}
-        </Text>
-        <OptionPicker
-          accessibilityLabel={strings.quickEntry.visibility}
-          options={visibilityOptions}
-          value={visibility}
-          onChange={setVisibility}
+        ) : null}
+        <SwitchRow
+          label={strings.quickEntry.privateLabel}
+          hint={strings.quickEntry.privateHint}
+          value={visibility === 'private'}
+          onChange={(isPrivate) => setVisibility(isPrivate ? 'private' : 'shared')}
+          icon="lock"
         />
-      </Stack>
+      </FormGroup>
 
       <NumericKeypad onKey={(key) => setAmountText((current) => applyKeypadKey(current, key))} />
       {save.error ? (

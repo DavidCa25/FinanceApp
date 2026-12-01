@@ -6,18 +6,20 @@ import {
   ConfirmButton,
   DateField,
   EmptyState,
+  FormGroup,
   formatCurrency,
   ListRow,
   MoneyText,
-  OptionPicker,
   Screen,
   ScreenHeader,
   Section,
+  SegmentRow,
   Stack,
   Surface,
-  Switch,
+  SwitchRow,
   Text,
   TextField,
+  TextRow,
 } from '@nido/ui';
 import { useState } from 'react';
 import { QueryState } from '@/shared/components/query-state';
@@ -155,43 +157,49 @@ function LoanForm({ loan, onDone }: { readonly loan?: LoanRecord; readonly onDon
 
   return (
     <Section title={loan ? strings.loans.editTitle(loan.counterparty) : strings.loans.addTitle}>
-      <Surface padding="md">
-        <Stack gap="sm">
-          <OptionPicker
-            accessibilityLabel={strings.loans.direction}
+      <Stack gap="sm">
+        <FormGroup>
+          <SegmentRow
+            label={strings.loans.direction}
             options={directionOptions}
             value={direction}
             onChange={setDirection}
+            icon="repeat"
           />
-          <TextField
+          <TextRow
             label={strings.loans.counterparty}
             placeholder={strings.loans.counterpartyPlaceholder}
             value={counterparty}
             onChangeText={setCounterparty}
           />
-          <TextField
+          <TextRow
             label={strings.loans.amount}
             value={amount}
             onChangeText={setAmount}
             inputMode="decimal"
           />
-          <DateField label={strings.loans.dueDate} value={dueDate} onChange={setDueDate} />
-          <Switch label={strings.loans.private} value={isPrivate} onChange={setIsPrivate} />
-          {save.error ? (
-            <Text tone="danger" accessibilityRole="alert">
-              {errorMessage(save.error)}
-            </Text>
-          ) : null}
-          <Button
-            label={loan ? strings.loans.saveChanges : strings.loans.save}
-            onPress={submit}
-            disabled={!principal || !counterparty.trim()}
-            loading={save.isPending}
-            fullWidth
+          <SwitchRow
+            label={strings.loans.private}
+            value={isPrivate}
+            onChange={setIsPrivate}
+            icon="lock"
           />
-          {onDone ? <Button label={strings.loans.cancel} variant="ghost" onPress={onDone} /> : null}
-        </Stack>
-      </Surface>
+        </FormGroup>
+        <DateField label={strings.loans.dueDate} value={dueDate} onChange={setDueDate} />
+        {save.error ? (
+          <Text tone="danger" accessibilityRole="alert">
+            {errorMessage(save.error)}
+          </Text>
+        ) : null}
+        <Button
+          label={loan ? strings.loans.saveChanges : strings.loans.save}
+          onPress={submit}
+          disabled={!principal || !counterparty.trim()}
+          loading={save.isPending}
+          fullWidth
+        />
+        {onDone ? <Button label={strings.loans.cancel} variant="ghost" onPress={onDone} /> : null}
+      </Stack>
     </Section>
   );
 }

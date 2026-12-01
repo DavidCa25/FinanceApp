@@ -22,13 +22,9 @@ describe('transferencias y sin internet', () => {
     await renderWithApp(<QuickEntryScreen onDone={onDone} />, ports);
     await fireEvent.press(screen.getByRole('radio', { name: 'Transferencia' }));
     await type('500');
-    // «De la cuenta» va primero; «A la cuenta» después.
-    const [fromNomina] = await screen.findAllByRole('radio', { name: 'Nómina' });
-    if (!fromNomina) throw new Error('cuenta');
-    await fireEvent.press(fromNomina);
-    const toInvex = screen.getAllByRole('radio', { name: 'Invex' }).at(-1);
-    if (!toInvex) throw new Error('cuenta destino');
-    await fireEvent.press(toInvex);
+    await screen.findByRole('button', { name: /^De la cuenta:/ });
+    await chooseOption('De la cuenta', 'Nómina');
+    await chooseOption('A la cuenta', 'Invex');
     await fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
     await waitFor(() => expect(onDone).toHaveBeenCalled());
     expect(ports.transactions.items[0]).toMatchObject({ kind: 'transfer', categoryId: null });

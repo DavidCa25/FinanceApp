@@ -47,6 +47,16 @@ const createStyles = (theme: Theme) =>
     knobOn: { alignSelf: 'flex-end' },
   });
 
+/** Pista y perilla del interruptor, sin etiqueta: la usan `Switch` y `SwitchRow`. */
+export function SwitchTrack({ on }: { readonly on: boolean }) {
+  const styles = useThemedStyles(createStyles);
+  return (
+    <View style={[styles.track, on && styles.on]}>
+      <View style={[styles.knob, on && styles.knobOn]} />
+    </View>
+  );
+}
+
 /** Interruptor con su etiqueta: para opciones de sí o no (privado, gasto hormiga…). */
 export function Switch({ label, value, onChange, hint }: SwitchProps) {
   const styles = useThemedStyles(createStyles);
@@ -68,9 +78,7 @@ export function Switch({ label, value, onChange, hint }: SwitchProps) {
           ) : null}
         </Stack>
       </View>
-      <View style={[styles.track, value && styles.on]}>
-        <View style={[styles.knob, value && styles.knobOn]} />
-      </View>
+      <SwitchTrack on={value} />
     </Pressable>
   );
 }

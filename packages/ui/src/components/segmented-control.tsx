@@ -18,9 +18,14 @@ export interface SegmentedControlProps<Value extends string> {
   readonly value: Value;
   readonly onChange: (value: Value) => void;
   readonly accessibilityLabel: string;
+  /** `compact`: mini segmentado que cabe dentro de una fila (De quién: Mío/Mitad/Prop.). */
+  readonly size?: 'regular' | 'compact';
 }
 
 const SEGMENT_GAP = 2;
+const COMPACT_HEIGHT = 32;
+/** Cuánto se extiende el área táctil del mini segmentado hasta el mínimo accesible. */
+const COMPACT_HIT_SLOP = (minTouchTarget - COMPACT_HEIGHT) / 2;
 
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
@@ -45,6 +50,18 @@ const createStyles = (theme: Theme) =>
       alignItems: 'center',
       justifyContent: 'center',
     },
+    compactTrack: {
+      alignSelf: 'flex-end',
+      padding: SEGMENT_GAP,
+      borderRadius: theme.radii.sm + SEGMENT_GAP,
+      backgroundColor: theme.materials.fillRaised,
+    },
+    compactSegment: {
+      flex: 0,
+      minHeight: COMPACT_HEIGHT,
+      paddingHorizontal: theme.spacing.sm,
+      borderRadius: theme.radii.sm,
+    },
     label: { flexShrink: 1 },
     selected: {
       backgroundColor: theme.materials.selected,
@@ -59,11 +76,14 @@ export function SegmentedControl<Value extends string>({
   value,
   onChange,
   accessibilityLabel,
+  size = 'regular',
 }: SegmentedControlProps<Value>) {
   const styles = useThemedStyles(createStyles);
+  const compact = size === 'compact';
   return (
     <Stack
-      style={styles.track}
+      direction="row"
+      style={[styles.track, compact && styles.compactTrack]}
       accessibilityRole="radiogroup"
       accessibilityLabel={accessibilityLabel}
     >
@@ -76,7 +96,8 @@ export function SegmentedControl<Value extends string>({
             accessibilityRole="radio"
             accessibilityState={{ selected }}
             onPress={() => onChange(option.value)}
-            style={[styles.segment, selected && styles.selected]}
+            {...(compact ? { hitSlop: COMPACT_HIT_SLOP } : {})}
+            style={[styles.segment, compact && styles.compactSegment, selected && styles.selected]}
           >
             <Stack direction="row" gap="xxs" align="center">
               {option.icon ? <Icon name={option.icon} size={18} tone={tone} /> : null}

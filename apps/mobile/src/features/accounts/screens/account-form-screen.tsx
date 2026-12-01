@@ -2,13 +2,15 @@ import type { Account, AccountInput, AccountKind, AccountVisibility } from '@nid
 import { Money } from '@nido/domain';
 import {
   Button,
+  FormGroup,
   OptionPicker,
   PaymentCard,
   Screen,
   ScreenHeader,
+  SelectRow,
   Stack,
   Text,
-  TextField,
+  TextRow,
 } from '@nido/ui';
 import { useState } from 'react';
 import { errorMessage } from '@/shared/data/result-query';
@@ -201,88 +203,84 @@ function AccountForm({
           onChange={set('kind')}
         />
       </Stack>
-      <TextField
-        label={strings.form.name}
-        placeholder={strings.form.namePlaceholder}
-        value={form.name}
-        onChangeText={set('name')}
-      />
-      <TextField
-        label={strings.form.institution}
-        placeholder={strings.form.institutionPlaceholder}
-        value={form.institution}
-        onChangeText={set('institution')}
-      />
-      <TextField
-        label={strings.form.last4}
-        value={form.last4}
-        onChangeText={set('last4')}
-        inputMode="numeric"
-        maxLength={4}
-      />
-      <TextField
-        label={strings.form.walletName}
-        hint={strings.form.walletHint}
-        value={form.walletName}
-        onChangeText={set('walletName')}
-      />
-      {form.kind === 'credit' ? (
-        <>
-          <TextField
+      <FormGroup>
+        <TextRow
+          label={strings.form.name}
+          placeholder={strings.form.namePlaceholder}
+          value={form.name}
+          onChangeText={set('name')}
+        />
+        <TextRow
+          label={strings.form.institution}
+          placeholder={strings.form.institutionPlaceholder}
+          value={form.institution}
+          onChangeText={set('institution')}
+        />
+        <TextRow
+          label={strings.form.last4}
+          value={form.last4}
+          onChangeText={set('last4')}
+          inputMode="numeric"
+          maxLength={4}
+        />
+        <TextRow
+          label={strings.form.walletName}
+          hint={strings.form.walletHint}
+          value={form.walletName}
+          onChangeText={set('walletName')}
+        />
+        {form.kind === 'credit' ? (
+          <TextRow
             label={strings.form.limit}
             value={form.limit}
             onChangeText={set('limit')}
             inputMode="decimal"
           />
-          <Stack direction="row" gap="sm">
-            <Stack fill>
-              <TextField
-                label={strings.form.statementDay}
-                value={form.statementDay}
-                onChangeText={set('statementDay')}
-                inputMode="numeric"
-                maxLength={2}
-              />
-            </Stack>
-            <Stack fill>
-              <TextField
-                label={strings.form.paymentDueDay}
-                value={form.paymentDueDay}
-                onChangeText={set('paymentDueDay')}
-                inputMode="numeric"
-                maxLength={2}
-              />
-            </Stack>
-          </Stack>
-          <TextField
+        ) : null}
+        {form.kind === 'credit' ? (
+          <TextRow
+            label={strings.form.statementDay}
+            value={form.statementDay}
+            onChangeText={set('statementDay')}
+            inputMode="numeric"
+            maxLength={2}
+          />
+        ) : null}
+        {form.kind === 'credit' ? (
+          <TextRow
+            label={strings.form.paymentDueDay}
+            value={form.paymentDueDay}
+            onChangeText={set('paymentDueDay')}
+            inputMode="numeric"
+            maxLength={2}
+          />
+        ) : null}
+        {form.kind === 'credit' ? (
+          <TextRow
             label={strings.form.rate}
             hint={strings.form.rateHint}
             value={form.rate}
             onChangeText={set('rate')}
             inputMode="decimal"
           />
-        </>
-      ) : (
-        <TextField
-          label={strings.form.balance}
-          hint={strings.form.balanceHint}
-          value={form.balance}
-          onChangeText={set('balance')}
-          inputMode="decimal"
-        />
-      )}
-      <CardLook form={form} {...(account ? { account } : {})} onStyle={set('cardStyle')} />
-      <Stack gap="xs">
-        <Text variant="label" tone="textSecondary">
-          {strings.form.visibility}
-        </Text>
-        <OptionPicker
-          accessibilityLabel={strings.form.visibility}
+        ) : (
+          <TextRow
+            label={strings.form.balance}
+            hint={strings.form.balanceHint}
+            value={form.balance}
+            onChangeText={set('balance')}
+            inputMode="decimal"
+          />
+        )}
+        <SelectRow
+          label={strings.form.visibility}
           options={visibilityOptions}
           value={form.visibility}
           onChange={set('visibility')}
+          icon="lock"
         />
-      </Stack>
+      </FormGroup>
+      <CardLook form={form} {...(account ? { account } : {})} onStyle={set('cardStyle')} />
       {save.error ? (
         <Text tone="danger" accessibilityRole="alert">
           {errorMessage(save.error)}

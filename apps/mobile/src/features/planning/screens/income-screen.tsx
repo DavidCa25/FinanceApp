@@ -10,6 +10,7 @@ import {
 import {
   Button,
   DateField,
+  FormGroup,
   formatCurrency,
   ListRow,
   MoneyText,
@@ -17,10 +18,13 @@ import {
   Screen,
   ScreenHeader,
   Section,
+  SegmentRow,
+  SelectRow,
   Stack,
   Surface,
   Text,
   TextField,
+  TextRow,
 } from '@nido/ui';
 import { useEffect, useState } from 'react';
 import { useCurrentUser } from '@/features/auth';
@@ -174,62 +178,62 @@ function IncomeForm({
   };
 
   return (
-    <Surface padding="md">
-      <Stack gap="sm">
-        {income ? <Text variant="bodyStrong">{strings.income.editTitle(income.name)}</Text> : null}
-        <TextField
+    <Stack gap="sm">
+      {income ? <Text variant="bodyStrong">{strings.income.editTitle(income.name)}</Text> : null}
+      <FormGroup>
+        <TextRow
           label={strings.income.name}
           placeholder={strings.income.namePlaceholder}
           value={name}
           onChangeText={setName}
         />
-        <TextField
+        <TextRow
           label={strings.income.amount}
           value={amount}
           onChangeText={setAmount}
           inputMode="decimal"
+          {...(showConversion
+            ? { hint: strings.income.willReceive(formatCurrency(perPayday.cents), period) }
+            : {})}
         />
         {frequency !== 'monthly' ? (
-          <OptionPicker
-            accessibilityLabel={strings.income.basis}
+          <SelectRow
+            label={strings.income.basis}
             options={[
               { value: 'monthly', label: strings.income.basisMonthly },
               { value: 'per-payday', label: strings.income.basisPerPayday(period) },
             ]}
             value={basis}
             onChange={setBasis}
+            icon="calendar"
           />
         ) : null}
-        {showConversion ? (
-          <Text variant="caption" tone="textSecondary">
-            {strings.income.willReceive(formatCurrency(perPayday.cents), period)}
-          </Text>
-        ) : null}
-        <OptionPicker
-          accessibilityLabel={strings.income.kind}
+        <SegmentRow
+          label={strings.income.kind}
           options={[
             { value: 'fixed', label: strings.income.fixedKind },
             { value: 'variable', label: strings.income.variableKind },
           ]}
           value={kind}
           onChange={setKind}
+          icon="income"
         />
-        {save.error ? (
-          <Text tone="danger" accessibilityRole="alert">
-            {errorMessage(save.error)}
-          </Text>
-        ) : null}
-        <Button
-          label={income ? strings.income.saveChanges : strings.income.add}
-          {...(income ? {} : { icon: 'plus' as const })}
-          onPress={submit}
-          loading={save.isPending}
-          disabled={!name.trim() || !perPayday}
-          fullWidth
-        />
-        {onDone ? <Button label={strings.income.cancel} variant="ghost" onPress={onDone} /> : null}
-      </Stack>
-    </Surface>
+      </FormGroup>
+      {save.error ? (
+        <Text tone="danger" accessibilityRole="alert">
+          {errorMessage(save.error)}
+        </Text>
+      ) : null}
+      <Button
+        label={income ? strings.income.saveChanges : strings.income.add}
+        {...(income ? {} : { icon: 'plus' as const })}
+        onPress={submit}
+        loading={save.isPending}
+        disabled={!name.trim() || !perPayday}
+        fullWidth
+      />
+      {onDone ? <Button label={strings.income.cancel} variant="ghost" onPress={onDone} /> : null}
+    </Stack>
   );
 }
 

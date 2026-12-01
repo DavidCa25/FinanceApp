@@ -11,6 +11,19 @@ export type VisualStyle = 'premium' | 'glass';
 /** Cómo se presenta una lista larga de opciones al tocar un selector. */
 export type PickerPresentation = 'menu' | 'sheet';
 
+/**
+ * Distribución de los patrones de captura. Las pantallas siempre componen lo mismo;
+ * cada patrón decide cómo acomodarse según estos valores.
+ */
+export interface LayoutRoles {
+  /** `titled`: ✕ a la izquierda, título centrado y controles debajo. `toolbar`: ✕ y controles en la misma barra, sin título. */
+  readonly header: 'titled' | 'toolbar';
+  /** `inline`: etiqueta gris a la izquierda y valor a la derecha. `stacked`: ícono, etiqueta pequeña arriba y valor en negritas abajo. */
+  readonly row: 'inline' | 'stacked';
+  /** `plain`: el monto completo. `split`: signo de pesos pequeño en gris y la cifra grande. */
+  readonly amount: 'plain' | 'split';
+}
+
 export interface MaterialRoles {
   /** Fondo de la pantalla. */
   readonly background: string;
@@ -49,10 +62,14 @@ export interface MaterialRoles {
     readonly card: number;
   };
   readonly picker: PickerPresentation;
+  readonly layout: LayoutRoles;
 }
 
 const PILL = 999;
 const GLASS_BLUR = 30;
+
+const PREMIUM_LAYOUT: LayoutRoles = { header: 'toolbar', row: 'stacked', amount: 'split' };
+const GLASS_LAYOUT: LayoutRoles = { header: 'titled', row: 'inline', amount: 'plain' };
 
 const PREMIUM: Readonly<Record<ColorScheme, MaterialRoles>> = {
   dark: {
@@ -72,6 +89,7 @@ const PREMIUM: Readonly<Record<ColorScheme, MaterialRoles>> = {
     bar: { fill: '#16181D', icon: 'onEmphasis', iconActive: 'accent' },
     radius: { button: 18, control: 14, card: 20 },
     picker: 'sheet',
+    layout: PREMIUM_LAYOUT,
   },
   light: {
     background: '#F2F3F5',
@@ -90,6 +108,7 @@ const PREMIUM: Readonly<Record<ColorScheme, MaterialRoles>> = {
     bar: { fill: '#0F1115', icon: 'onEmphasis', iconActive: 'accent' },
     radius: { button: 18, control: 14, card: 20 },
     picker: 'sheet',
+    layout: PREMIUM_LAYOUT,
   },
 };
 
@@ -111,6 +130,7 @@ const GLASS: Readonly<Record<ColorScheme, MaterialRoles>> = {
     bar: { fill: 'rgba(40,42,48,0.62)', icon: 'textSecondary', iconActive: 'accent' },
     radius: { button: PILL, control: 16, card: 22 },
     picker: 'menu',
+    layout: GLASS_LAYOUT,
   },
   light: {
     background: '#ECEEF2',
@@ -129,6 +149,7 @@ const GLASS: Readonly<Record<ColorScheme, MaterialRoles>> = {
     bar: { fill: 'rgba(255,255,255,0.7)', icon: 'textSecondary', iconActive: 'textPrimary' },
     radius: { button: PILL, control: 16, card: 22 },
     picker: 'menu',
+    layout: GLASS_LAYOUT,
   },
 };
 

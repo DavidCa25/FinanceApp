@@ -4,15 +4,18 @@ import {
   Button,
   ConfirmButton,
   DateField,
+  FormGroup,
   formatCurrency,
   MoneyText,
-  OptionPicker,
   Screen,
   ScreenHeader,
+  SegmentRow,
+  SelectRow,
   Stack,
   Surface,
+  SwitchRow,
   Text,
-  TextField,
+  TextRow,
 } from '@nido/ui';
 import { useState } from 'react';
 import { Linking } from 'react-native';
@@ -32,13 +35,7 @@ import {
   useTransaction,
   useUpdateTransaction,
 } from '../hooks/use-transactions';
-import {
-  deductibleOptions,
-  sourceLabel,
-  splitOptions,
-  strings,
-  visibilityOptions,
-} from '../strings';
+import { deductibleOptions, sourceLabel, splitOptions, strings } from '../strings';
 
 const NO_PROJECT = 'none';
 const NO_ACCOUNT = 'none';
@@ -134,116 +131,88 @@ function TransactionEditor({
         ) : null}
       </Stack>
 
-      <TextField label={strings.detail.merchant} value={merchant} onChangeText={setMerchant} />
-      <Stack direction="row" gap="sm">
-        <Stack fill>
-          <TextField
-            label={strings.detail.amount}
-            value={amountText}
-            onChangeText={setAmountText}
-            inputMode="decimal"
-            {...(amount ? {} : { error: strings.detail.invalidAmount })}
-          />
-        </Stack>
-        <Stack fill>
-          <DateField
-            label={strings.detail.date}
-            value={dateText}
-            onChange={setDateText}
-            {...(occurredAt ? {} : { error: strings.detail.invalidDate })}
-          />
-        </Stack>
-      </Stack>
-      {accountOptions.length > 1 ? (
-        <Stack gap="xs">
-          <Text variant="label" tone="textSecondary">
-            {strings.detail.account}
-          </Text>
-          <OptionPicker
-            accessibilityLabel={strings.detail.account}
+      <FormGroup>
+        <TextRow label={strings.detail.merchant} value={merchant} onChangeText={setMerchant} />
+        <TextRow
+          label={strings.detail.amount}
+          value={amountText}
+          onChangeText={setAmountText}
+          inputMode="decimal"
+          {...(amount ? {} : { error: strings.detail.invalidAmount })}
+        />
+        <TextRow
+          label={strings.detail.note}
+          placeholder={strings.detail.notePlaceholder}
+          value={note}
+          onChangeText={setNote}
+        />
+      </FormGroup>
+      <DateField
+        label={strings.detail.date}
+        value={dateText}
+        onChange={setDateText}
+        {...(occurredAt ? {} : { error: strings.detail.invalidDate })}
+      />
+
+      <FormGroup>
+        {accountOptions.length > 1 ? (
+          <SelectRow
+            label={strings.detail.account}
             options={accountOptions}
             value={accountId}
             onChange={setAccountId}
+            icon="card"
           />
-        </Stack>
-      ) : null}
-      <Stack gap="xs">
-        <Text variant="label" tone="textSecondary">
-          {strings.quickEntry.category}
-        </Text>
-        <OptionPicker
-          accessibilityLabel={strings.quickEntry.category}
+        ) : null}
+        <SelectRow
+          label={strings.quickEntry.category}
           options={categoryChoices}
           value={categoryId}
           onChange={setCategoryId}
+          icon="tag"
         />
-      </Stack>
-      {transaction.kind === 'expense' ? (
-        <Stack gap="xs">
-          <Text variant="label" tone="textSecondary">
-            {strings.quickEntry.split}
-          </Text>
-          <OptionPicker
-            accessibilityLabel={strings.quickEntry.split}
+        {transaction.kind === 'expense' ? (
+          <SegmentRow
+            label={strings.quickEntry.split}
             options={splitOptions}
             value={split}
             onChange={setSplit}
+            icon="couple"
           />
-          {shares && split !== 'personal' ? (
-            <Surface tone="raised" padding="sm">
-              <Stack direction="row" justify="space-between">
-                <Text>{`${strings.detail.yourShare} ${formatCurrency(shares.payer.cents)}`}</Text>
-                <Text variant="bodyStrong">{`${strings.detail.partnerShare} ${formatCurrency(shares.partner.cents)}`}</Text>
-              </Stack>
-            </Surface>
-          ) : null}
-        </Stack>
-      ) : null}
-      <Stack gap="xs">
-        <Text variant="label" tone="textSecondary">
-          {strings.quickEntry.visibility}
-        </Text>
-        <OptionPicker
-          accessibilityLabel={strings.quickEntry.visibility}
-          options={visibilityOptions}
-          value={visibility}
-          onChange={setVisibility}
-        />
-        <Text variant="label" tone="textSecondary">
-          {strings.detail.deductible}
-        </Text>
-        <OptionPicker
-          accessibilityLabel={strings.detail.deductible}
+        ) : null}
+        {(projects.data ?? []).length > 0 ? (
+          <SelectRow
+            label={strings.quickEntry.project}
+            options={projectOptions}
+            value={projectId}
+            onChange={setProjectId}
+            icon="goal"
+          />
+        ) : null}
+        <SelectRow
+          label={strings.detail.deductible}
           options={deductibleOptions}
           value={deductible}
           onChange={setDeductible}
+          icon="heart"
         />
-        {(projects.data ?? []).length > 0 ? (
-          <>
-            <Text variant="label" tone="textSecondary">
-              {strings.quickEntry.project}
-            </Text>
-            <OptionPicker
-              accessibilityLabel={strings.quickEntry.project}
-              options={projectOptions}
-              value={projectId}
-              onChange={setProjectId}
-            />
-          </>
-        ) : null}
-        <ReceiptPhoto transaction={transaction} />
-        {visibility === 'private' ? (
-          <Text variant="caption" tone="textSecondary">
-            {strings.detail.privateHint}
-          </Text>
-        ) : null}
-      </Stack>
-      <TextField
-        label={strings.detail.note}
-        placeholder={strings.detail.notePlaceholder}
-        value={note}
-        onChangeText={setNote}
-      />
+        <SwitchRow
+          label={strings.quickEntry.privateLabel}
+          hint={strings.quickEntry.privateHint}
+          value={visibility === 'private'}
+          onChange={(isPrivate) => setVisibility(isPrivate ? 'private' : 'shared')}
+          icon="lock"
+        />
+      </FormGroup>
+      {transaction.kind === 'expense' && shares && split !== 'personal' ? (
+        <Surface tone="raised" padding="sm">
+          <Stack direction="row" justify="space-between">
+            <Text>{`${strings.detail.yourShare} ${formatCurrency(shares.payer.cents)}`}</Text>
+            <Text variant="bodyStrong">{`${strings.detail.partnerShare} ${formatCurrency(shares.partner.cents)}`}</Text>
+          </Stack>
+        </Surface>
+      ) : null}
+      <ReceiptPhoto transaction={transaction} />
 
       {mutation.error ? (
         <Text tone="danger" accessibilityRole="alert">

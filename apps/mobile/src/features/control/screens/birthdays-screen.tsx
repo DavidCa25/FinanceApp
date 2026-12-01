@@ -5,16 +5,16 @@ import {
   ConfirmButton,
   DateField,
   EmptyState,
+  FormGroup,
   formatCurrency,
   ListRow,
   Screen,
   ScreenHeader,
   Section,
   Stack,
-  Surface,
-  Switch,
+  SwitchRow,
   Text,
-  TextField,
+  TextRow,
 } from '@nido/ui';
 import { useState } from 'react';
 import { QueryState } from '@/shared/components/query-state';
@@ -77,47 +77,51 @@ function PersonForm({
 
   return (
     <Section title={person ? strings.birthdays.editTitle(person.name) : strings.birthdays.addTitle}>
-      <Surface padding="md">
-        <Stack gap="sm">
-          <TextField
+      <Stack gap="sm">
+        <FormGroup>
+          <TextRow
             label={strings.birthdays.name}
             placeholder={strings.birthdays.namePlaceholder}
             value={name}
             onChangeText={setName}
           />
-          <DateField label={strings.birthdays.date} value={date} onChange={setDate} />
-          <Stack gap="xxs">
-            <Switch label={strings.birthdays.knowsYear} value={knowsYear} onChange={setKnowsYear} />
-            <Switch label={strings.birthdays.private} value={isPrivate} onChange={setIsPrivate} />
-          </Stack>
-          <TextField
-            label={strings.birthdays.relation}
-            value={relation}
-            onChangeText={setRelation}
-          />
-          <TextField
+          <TextRow label={strings.birthdays.relation} value={relation} onChangeText={setRelation} />
+          <TextRow
             label={strings.birthdays.budget}
             value={budget}
             onChangeText={setBudget}
             inputMode="decimal"
           />
-          {save.error ? (
-            <Text tone="danger" accessibilityRole="alert">
-              {errorMessage(save.error)}
-            </Text>
-          ) : null}
-          <Button
-            label={person ? strings.birthdays.saveChanges : strings.birthdays.save}
-            onPress={submit}
-            disabled={!name.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(date)}
-            loading={save.isPending}
-            fullWidth
+          <SwitchRow
+            label={strings.birthdays.knowsYear}
+            value={knowsYear}
+            onChange={setKnowsYear}
+            icon="calendar"
           />
-          {onDone ? (
-            <Button label={strings.birthdays.cancel} variant="ghost" onPress={onDone} />
-          ) : null}
-        </Stack>
-      </Surface>
+          <SwitchRow
+            label={strings.birthdays.private}
+            value={isPrivate}
+            onChange={setIsPrivate}
+            icon="lock"
+          />
+        </FormGroup>
+        <DateField label={strings.birthdays.date} value={date} onChange={setDate} />
+        {save.error ? (
+          <Text tone="danger" accessibilityRole="alert">
+            {errorMessage(save.error)}
+          </Text>
+        ) : null}
+        <Button
+          label={person ? strings.birthdays.saveChanges : strings.birthdays.save}
+          onPress={submit}
+          disabled={!name.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(date)}
+          loading={save.isPending}
+          fullWidth
+        />
+        {onDone ? (
+          <Button label={strings.birthdays.cancel} variant="ghost" onPress={onDone} />
+        ) : null}
+      </Stack>
     </Section>
   );
 }
