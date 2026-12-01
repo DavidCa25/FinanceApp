@@ -25,10 +25,14 @@ export const deductibleOptions: ReadonlyArray<{ value: DeductibleKind | 'none'; 
   { value: 'other', label: 'Otro' },
 ];
 
-export const splitOptions: ReadonlyArray<{ value: SplitMode; label: string }> = [
+export const splitOptions: ReadonlyArray<{
+  value: SplitMode;
+  label: string;
+  shortLabel?: string;
+}> = [
   { value: 'personal', label: 'Mío' },
   { value: 'equal', label: 'Mitad' },
-  { value: 'proportional', label: 'Proporcional' },
+  { value: 'proportional', label: 'Proporcional', shortLabel: 'Prop.' },
 ];
 
 export const strings = {

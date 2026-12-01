@@ -10,6 +10,8 @@ import { minTouchTarget } from '../tokens/scale';
 export interface SegmentOption<Value extends string> {
   readonly value: Value;
   readonly label: string;
+  /** Texto corto para el mini segmentado (ej. «Prop.»); el lector de pantalla dice `label`. */
+  readonly shortLabel?: string;
   readonly icon?: IconName;
 }
 
@@ -52,12 +54,16 @@ const createStyles = (theme: Theme) =>
     },
     compactTrack: {
       alignSelf: 'flex-end',
+      flexShrink: 0,
       padding: SEGMENT_GAP,
       borderRadius: theme.radii.sm + SEGMENT_GAP,
       backgroundColor: theme.materials.fillRaised,
     },
     compactSegment: {
-      flex: 0,
+      // El mini segmentado mide lo que miden sus textos: nunca se encoge ni encima opciones.
+      flexGrow: 0,
+      flexShrink: 0,
+      flexBasis: 'auto',
       minHeight: COMPACT_HEIGHT,
       paddingHorizontal: theme.spacing.sm,
       borderRadius: theme.radii.sm,
@@ -94,6 +100,7 @@ export function SegmentedControl<Value extends string>({
           <Pressable
             key={option.value}
             accessibilityRole="radio"
+            accessibilityLabel={option.label}
             accessibilityState={{ selected }}
             onPress={() => onChange(option.value)}
             {...(compact ? { hitSlop: COMPACT_HIT_SLOP } : {})}
@@ -101,8 +108,13 @@ export function SegmentedControl<Value extends string>({
           >
             <Stack direction="row" gap="xxs" align="center">
               {option.icon ? <Icon name={option.icon} size={18} tone={tone} /> : null}
-              <Text variant="control" tone={tone} numberOfLines={1} style={styles.label}>
-                {option.label}
+              <Text
+                variant="control"
+                tone={tone}
+                numberOfLines={1}
+                style={compact ? null : styles.label}
+              >
+                {compact ? (option.shortLabel ?? option.label) : option.label}
               </Text>
             </Stack>
           </Pressable>
