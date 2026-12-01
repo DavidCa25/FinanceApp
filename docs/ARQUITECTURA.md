@@ -372,6 +372,11 @@ Capacidad estimada del plan gratis: imágenes de ticket comprimidas (~1600 px, ~
 
 Criterio para pasar de fase: lo usan los dos a diario durante 2 semanas sin volver a capturar a mano.
 
+**Estado:** fases 0, 1, 2 y 3 terminadas. Decisiones que se tomaron en el camino:
+
+- **Widgets antes de la app nativa:** con la app gratuita Scriptable, que lee `GET /api/widget` (disponible de hoy y consejo del día) con la clave del iPhone; los botones rápidos, con el widget de Atajos. WidgetKit llega en la fase 4.
+- **Consejero financiero (fase 3):** motor puro en `packages/domain/src/insights` (patrones de gasto, salud financiera, libertad financiera, catálogo de lecciones con su fuente y elección del consejo del día). Aprende de los movimientos y de las respuestas a cada consejo (`daily_tips.feedback`), y mide si lo que intentaron funcionó (`baseline`). La tarea diaria (`pg_cron` → `/jobs/daily`, 8:00) genera el consejo de cada persona, lo manda por Web Push y guarda la foto mensual del patrimonio. No usa modelos de lenguaje de pago.
+
 ---
 
 ## 12. Riesgos y cómo se mitigan

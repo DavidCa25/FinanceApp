@@ -168,3 +168,25 @@ Para recibirlos como notificación en el iPhone: abre Nido desde la pantalla de 
 ## Calendario de iCloud
 
 Más › Calendario de iCloud › **Crear liga** › Agregar al calendario. Incluye quincenas, pagos de tarjeta, metas e hitos, y cumpleaños. Se actualiza solo cada pocas horas.
+
+## Consejero financiero
+
+Más › **Consejero**. Aprende de ustedes de dos formas, sin inventar:
+
+1. **De sus movimientos:** calcula su tasa de ahorro, cuántos meses aguanta su colchón, su número de libertad financiera (25 veces su gasto anual) y en cuántos años llegarían, y encuentra patrones (el día de la semana en que más gastan, categorías que se dispararon, el ritmo de la quincena, gastos hormiga en horas de trabajo).
+2. **De lo que responden:** cada consejo se contesta con «Me sirvió», «Lo voy a intentar», «Ya lo hago» o «No aplica». Eso sube o baja los temas que les muestra. «Lo voy a intentar» guarda cómo estaba ese número y, si mejora, el consejero se los dice.
+
+El **consejo del día** alterna hallazgos de sus números con ideas de libros de finanzas personales (con la fuente, en la Biblioteca), no se repite en tres semanas y llega como aviso push a las 8:00.
+
+## Widget de pantalla de inicio (sin app nativa)
+
+Con la app gratuita **Scriptable**: Más › Consejero › Widget de pantalla de inicio trae el script listo con la URL de su API. Muestra cuánto pueden gastar hoy, cuántos días quedan de la quincena y el consejo del día. Usa la misma clave de Fuentes y atajos. Para botones rápidos (registrar gasto, ticket), el widget de la app **Atajos**.
+
+## Pareja y planeación
+
+- **Saldo entre ustedes:** lo compartido que pagó cada quien (mitad o proporcional) y «Registrar pago» para quedar a mano.
+- **Préstamos** con terceros, con abonos y vencidos.
+- **Gastos anuales:** cuánto apartar en cada día de pago para que el seguro o el predial no sorprendan.
+- **Aguinaldo:** tres planes (equilibrado, salir de deudas por avalancha, ahorrar más); todos cubren primero la cuesta de enero.
+- **Patrimonio e inversiones:** lo que tienen menos lo que deben; foto mensual automática. Registra el saldo de tus cuentas y la tasa de tus tarjetas en Tarjetas y cuentas.
+- **Reportes**, **deducibles** (se marcan en el detalle de un gasto) y **cita de dinero** mensual con sus acuerdos.
