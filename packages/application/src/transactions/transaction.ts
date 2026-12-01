@@ -1,7 +1,8 @@
 import type { BudgetConcept, CategoryId, Money, Result, SplitMode } from '@nido/domain';
 import type { DataError } from '../shared/errors';
 
-export type TransactionKind = 'expense' | 'income';
+/** `refund`: devolución a una tarjeta; resta del gasto. */
+export type TransactionKind = 'expense' | 'income' | 'refund';
 export type TransactionStatus = 'pending' | 'confirmed' | 'discarded';
 export type TransactionVisibility = 'shared' | 'private';
 export type TransactionSource =
@@ -20,6 +21,15 @@ export interface TransactionLocation {
   readonly label?: string;
 }
 
+/** Datos que trae un movimiento capturado solo (notificación, SMS, captura…). */
+export interface TransactionCapture {
+  readonly cardLast4: string | null;
+  /** Compra en otra moneda: el monto original; el de pesos se confirma en la bandeja. */
+  readonly originalAmount: { readonly cents: number; readonly currency: string } | null;
+  /** Otro movimiento que parece el mismo cargo; la bandeja pregunta antes de confirmar. */
+  readonly possibleDuplicateOf: string | null;
+}
+
 export interface Transaction {
   readonly id: string;
   readonly createdBy: string;
@@ -36,6 +46,7 @@ export interface Transaction {
   readonly visibility: TransactionVisibility;
   readonly source: TransactionSource;
   readonly location: TransactionLocation | null;
+  readonly capture?: TransactionCapture;
 }
 
 export interface NewTransaction {
@@ -80,6 +91,13 @@ export interface TransactionRepository {
   create(input: NewTransaction): Promise<Result<Transaction, DataError>>;
   update(id: string, changes: TransactionChanges): Promise<Result<Transaction, DataError>>;
   setStatus(ids: readonly string[], status: TransactionStatus): Promise<Result<void, DataError>>;
+  /** «Son distintos»: quita la marca de posible duplicado. */
+  clearDuplicateFlag(id: string): Promise<Result<void, DataError>>;
+}
+
+/** Quien aprende de las correcciones (categoría por comercio). */
+export interface CorrectionLearner {
+  execute(merchant: string, changes: TransactionChanges): Promise<Result<void, DataError>>;
 }
 
 export interface Category {

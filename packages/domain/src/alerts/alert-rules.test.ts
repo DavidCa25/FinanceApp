@@ -11,9 +11,11 @@ const pesos = (value: number) => {
 
 const card = (overrides: Partial<CardSnapshot>): CardSnapshot => ({
   id: 'bbva',
+  privateOwnerId: null,
   name: 'BBVA Azul',
   kind: 'credit',
   spentThisPeriod: Money.zero(),
+  referenceIncome: pesos(10_000),
   usedOfLimit: null,
   limit: null,
   daysToPayment: null,

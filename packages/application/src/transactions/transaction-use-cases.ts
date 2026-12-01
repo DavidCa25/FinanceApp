@@ -13,6 +13,7 @@ import { type DataError, validationError } from '../shared/errors';
 import type {
   Category,
   CategoryRepository,
+  CorrectionLearner,
   Transaction,
   TransactionChanges,
   TransactionFilter,
@@ -86,14 +87,30 @@ export class ListInbox {
 
 /** Confirma un pendiente, opcionalmente corrigiéndolo en el mismo paso («Cambiar»). */
 export class ConfirmInboxItem {
-  constructor(private readonly transactions: TransactionRepository) {}
+  constructor(
+    private readonly transactions: TransactionRepository,
+    private readonly learner?: CorrectionLearner,
+  ) {}
 
   async execute(id: string, changes?: TransactionChanges): Promise<Result<void, DataError>> {
     if (changes && Object.keys(changes).length > 0) {
       const updated = await this.transactions.update(id, changes);
       if (!updated.ok) return updated;
+      const learned = await this.learner?.execute(updated.value.merchant, changes);
+      if (learned && !learned.ok) return learned;
     }
     return this.transactions.setStatus([id], 'confirmed');
+  }
+}
+
+/** Respuesta a «¿duplicado?»: si es el mismo cargo se descarta; si no, se quita la marca. */
+export class ResolvePossibleDuplicate {
+  constructor(private readonly transactions: TransactionRepository) {}
+
+  execute(id: string, isSameCharge: boolean): Promise<Result<void, DataError>> {
+    return isSameCharge
+      ? this.transactions.setStatus([id], 'discarded')
+      : this.transactions.clearDuplicateFlag(id);
   }
 }
 
@@ -137,13 +154,19 @@ export class GetTransaction {
 }
 
 export class UpdateTransaction {
-  constructor(private readonly transactions: TransactionRepository) {}
+  constructor(
+    private readonly transactions: TransactionRepository,
+    private readonly learner?: CorrectionLearner,
+  ) {}
 
-  execute(id: string, changes: TransactionChanges): Promise<Result<Transaction, DataError>> {
+  async execute(id: string, changes: TransactionChanges): Promise<Result<Transaction, DataError>> {
     if (changes.amount && changes.amount.cents <= 0) {
-      return Promise.resolve(err(validationError('El monto debe ser mayor a cero.')));
+      return err(validationError('El monto debe ser mayor a cero.'));
     }
-    return this.transactions.update(id, changes);
+    const updated = await this.transactions.update(id, changes);
+    if (!updated.ok || !this.learner) return updated;
+    const learned = await this.learner.execute(updated.value.merchant, changes);
+    return learned.ok ? updated : learned;
   }
 }
 

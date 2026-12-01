@@ -15,6 +15,8 @@ export type AlertRuleId = (typeof ALERT_RULE_IDS)[number];
 
 export interface Alert {
   readonly ruleId: AlertRuleId;
+  /** Nulo: para los dos. Con valor: solo para esa persona (ej. su tarjeta privada). */
+  readonly audienceUserId: string | null;
   readonly severity: AlertSeverity;
   /** Clave estable para no repetir el mismo aviso (regla + objeto + periodo). */
   readonly dedupeKey: string;
@@ -26,9 +28,13 @@ export interface Alert {
 /** Lo que necesita saber el motor de alertas de un hogar en el periodo actual. */
 export interface CardSnapshot {
   readonly id: string;
+  /** Dueño, solo si la tarjeta es privada (el aviso le llega solo a esa persona). */
+  readonly privateOwnerId: string | null;
   readonly name: string;
   readonly kind: 'credit' | 'debit';
   readonly spentThisPeriod: Money;
+  /** Ingreso del periodo de quien usa la tarjeta (con eso se mide el 30 %). */
+  readonly referenceIncome: Money;
   readonly usedOfLimit: Money | null;
   readonly limit: Money | null;
   readonly daysToPayment: number | null;

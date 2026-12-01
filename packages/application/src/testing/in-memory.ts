@@ -1,13 +1,21 @@
 import {
   type BudgetConcept,
   CalendarDate,
+  type CategoryId,
   domainError,
   err,
+  type LearnedCategory,
   Money,
   ok,
   type Result,
 } from '@nido/domain';
 import type { Account, AccountInput, AccountRepository } from '../accounts/account';
+import type {
+  CaptureRepository,
+  LearnedTemplate,
+  NewLearnedTemplate,
+  UnrecognizedEvent,
+} from '../capture/capture';
 import type {
   Household,
   HouseholdError,
@@ -117,6 +125,72 @@ export class InMemoryTransactionRepository implements TransactionRepository {
       if (current) this.items[index] = { ...current, status };
     }
     return ok(undefined);
+  }
+
+  async clearDuplicateFlag(id: string): Promise<Result<void, DataError>> {
+    const index = this.items.findIndex((t) => t.id === id);
+    const current = this.items[index];
+    if (!current) return err(notFound('Movimiento'));
+    if (current.capture) {
+      this.items[index] = {
+        ...current,
+        capture: { ...current.capture, possibleDuplicateOf: null },
+      };
+    }
+    return ok(undefined);
+  }
+}
+
+export class InMemoryCaptureRepository implements CaptureRepository {
+  readonly events: Array<UnrecognizedEvent & { status: string; transactionId: string | null }> = [];
+  readonly templates: LearnedTemplate[] = [];
+  readonly categories: LearnedCategory[] = [];
+
+  async listUnrecognized(): Promise<Result<UnrecognizedEvent[], DataError>> {
+    return ok(this.events.filter((event) => event.status === 'unrecognized'));
+  }
+
+  async markEvent(
+    id: string,
+    status: 'processed' | 'ignored',
+    transactionId: string | null,
+  ): Promise<Result<void, DataError>> {
+    const event = this.events.find((candidate) => candidate.id === id);
+    if (!event) return err(notFound('Aviso'));
+    event.status = status;
+    event.transactionId = transactionId;
+    return ok(undefined);
+  }
+
+  async saveTemplate(template: NewLearnedTemplate): Promise<Result<LearnedTemplate, DataError>> {
+    const saved = { ...template, id: nextId('tpl') };
+    this.templates.push(saved);
+    return ok(saved);
+  }
+
+  async listTemplates(): Promise<Result<LearnedTemplate[], DataError>> {
+    return ok([...this.templates]);
+  }
+
+  async deleteTemplate(id: string): Promise<Result<void, DataError>> {
+    const index = this.templates.findIndex((template) => template.id === id);
+    if (index >= 0) this.templates.splice(index, 1);
+    return ok(undefined);
+  }
+
+  async learnCategory(
+    merchantKey: string,
+    categoryId: CategoryId,
+  ): Promise<Result<void, DataError>> {
+    const index = this.categories.findIndex((rule) => rule.merchantKey === merchantKey);
+    const rule = { merchantKey, categoryId };
+    if (index >= 0) this.categories[index] = rule;
+    else this.categories.push(rule);
+    return ok(undefined);
+  }
+
+  async listLearnedCategories(): Promise<Result<LearnedCategory[], DataError>> {
+    return ok([...this.categories]);
   }
 }
 

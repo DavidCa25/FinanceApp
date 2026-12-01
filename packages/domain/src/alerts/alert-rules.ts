@@ -13,14 +13,15 @@ export const creditVsIncomeRule: AlertRule = {
   evaluate: (snapshot, thresholds) =>
     snapshot.cards
       .filter((card) => card.kind === 'credit')
-      .map((card) => ({ card, percent: percentOf(card.spentThisPeriod, snapshot.periodIncome) }))
+      .map((card) => ({ card, percent: percentOf(card.spentThisPeriod, card.referenceIncome) }))
       .filter(
-        ({ percent }) =>
-          snapshot.periodIncome.cents > 0 && percent > thresholds.creditVsIncomePercent,
+        ({ card, percent }) =>
+          card.referenceIncome.cents > 0 && percent > thresholds.creditVsIncomePercent,
       )
       .map(
         ({ card, percent }): Alert => ({
           ruleId: 'credit-vs-income',
+          audienceUserId: card.privateOwnerId,
           severity: 'warning',
           dedupeKey: `credit-vs-income:${card.id}:${snapshot.periodKey}`,
           title: `${card.name}: ${percent} % de tu ingreso`,
@@ -41,6 +42,7 @@ export const cardNearLimitRule: AlertRule = {
       return [
         {
           ruleId: 'card-near-limit',
+          audienceUserId: card.privateOwnerId,
           severity: percent >= PERCENT ? 'danger' : 'warning',
           dedupeKey: `card-near-limit:${card.id}:${snapshot.periodKey}`,
           title: `${card.name} al ${percent} % del límite`,
@@ -59,6 +61,7 @@ export const smallSpendCapRule: AlertRule = {
       ? [
           {
             ruleId: 'small-spend-cap',
+            audienceUserId: null,
             severity: 'warning',
             dedupeKey: `small-spend-cap:${snapshot.periodKey}`,
             title: 'Gastos hormiga arriba del tope',
@@ -78,6 +81,7 @@ export const installmentsVsIncomeRule: AlertRule = {
     return [
       {
         ruleId: 'installments-vs-income',
+        audienceUserId: null,
         severity: 'warning',
         dedupeKey: `installments-vs-income:${snapshot.periodKey}`,
         title: `Meses sin intereses: ${percent} % de tu ingreso`,
@@ -101,6 +105,7 @@ export const tooManySubscriptionsRule: AlertRule = {
       return [
         {
           ruleId: 'too-many-subscriptions',
+          audienceUserId: null,
           severity: 'info',
           dedupeKey: `too-many-subscriptions:${kind}:${snapshot.periodKey}`,
           title: `${items.length} suscripciones de ${kind}`,
@@ -121,6 +126,7 @@ export const cardPaymentDueRule: AlertRule = {
       return [
         {
           ruleId: 'card-payment-due',
+          audienceUserId: card.privateOwnerId,
           severity: card.daysToPayment === 0 ? 'danger' : 'warning',
           dedupeKey: `card-payment-due:${card.id}:${snapshot.periodKey}`,
           title:

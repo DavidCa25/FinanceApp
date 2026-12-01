@@ -11,6 +11,7 @@ import {
 } from '@nido/domain';
 import type { Clock } from '../shared/clock';
 import type { DataError } from '../shared/errors';
+import { authenticateIngestToken } from './ingest-auth';
 
 /** Lo que manda el Atajo «Al pagar con Apple Pay». */
 export interface ApplePayPayload {
@@ -97,11 +98,9 @@ export class IngestApplePayPayment {
     token: string,
     payload: ApplePayPayload,
   ): Promise<Result<{ transactionId: string }, IngestError>> {
-    const owner = await this.ports.findTokenOwner(await this.ports.hashToken(token));
+    const owner = await authenticateIngestToken(this.ports, token);
     if (!owner.ok) return owner;
-    if (!owner.value) return err(domainError('INVALID_TOKEN', 'El atajo no está autorizado.'));
-    const { householdId, userId, tokenId } = owner.value;
-    await this.ports.markTokenUsed(tokenId, this.ports.clock.now());
+    const { householdId, userId } = owner.value;
 
     const amount = parseMoneyText(payload.amount);
     if (!amount.ok || amount.value.cents <= 0) {
