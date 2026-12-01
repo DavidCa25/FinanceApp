@@ -80,6 +80,7 @@ CI corre todo esto en cada Pull Request.
 1. **Despliegue automático:** al fusionar en `main`, GitHub Actions aplica las migraciones pendientes y publica la Edge Function `api` (`.github/workflows/deploy-supabase.yml`). Solo necesita dos secretos en GitHub › Settings › Secrets and variables › Actions:
    - `SUPABASE_ACCESS_TOKEN`: Supabase › Account › Access Tokens › Generate new token.
    - `SUPABASE_DB_PASSWORD`: la contraseña de la base de datos del proyecto (Project Settings › Database).
+   - **Migraciones ya aplicadas no se editan.** Supabase no vuelve a correr una migración que ya aplicó: cualquier cambio va en un archivo nuevo de `supabase/migrations/`. La CI lo revisa (`scripts/check-migrations.mjs`).
 2. **Google:**
    1. En [Google Cloud Console](https://console.cloud.google.com/) crea un proyecto › APIs y servicios › Pantalla de consentimiento OAuth (tipo Externo, nombre «Nido»).
    2. Credenciales › Crear credenciales › ID de cliente de OAuth › Aplicación web.

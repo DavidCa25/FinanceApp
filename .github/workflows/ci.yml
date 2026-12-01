@@ -15,12 +15,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          # Historial completo para comparar las migraciones contra main.
+          fetch-depth: 0
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Migraciones ya aplicadas sin cambios
+        run: node scripts/check-migrations.mjs origin/main
       - name: Lint y formato
         run: pnpm lint
       - name: Tipos
