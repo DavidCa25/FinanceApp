@@ -140,6 +140,25 @@ export const cardPaymentDueRule: AlertRule = {
     }),
 };
 
+/** «Ya se acabó lo de Diversión»: un concepto del presupuesto llegó a su tope en el periodo. */
+export const budgetExceededRule: AlertRule = {
+  id: 'budget-exceeded',
+  evaluate: (snapshot) =>
+    snapshot.budgets
+      .filter((budget) => budget.budget.cents > 0 && budget.spent.compareTo(budget.budget) >= 0)
+      .map(
+        (budget): Alert => ({
+          ruleId: 'budget-exceeded',
+          audienceUserId: null,
+          severity: budget.spent.compareTo(budget.budget) > 0 ? 'warning' : 'info',
+          dedupeKey: `budget-exceeded:${budget.concept}:${snapshot.periodKey}`,
+          title: `Se acabó lo de ${budget.label}`,
+          body: `Llevan ${formatPesos(budget.spent)} de ${formatPesos(budget.budget)} en esta quincena.`,
+          subjectId: null,
+        }),
+      ),
+};
+
 export const DEFAULT_ALERT_RULES: readonly AlertRule[] = [
   creditVsIncomeRule,
   cardNearLimitRule,
@@ -147,6 +166,7 @@ export const DEFAULT_ALERT_RULES: readonly AlertRule[] = [
   installmentsVsIncomeRule,
   tooManySubscriptionsRule,
   cardPaymentDueRule,
+  budgetExceededRule,
 ];
 
 /** Corre todas las reglas activas y devuelve los avisos, los más graves primero. */

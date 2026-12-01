@@ -38,8 +38,55 @@ const TEXT_DATE =
 /** Renglones que no son movimientos: saldos, totales, encabezados. */
 const NOT_A_CHARGE =
   /saldo|total|l[ií]mite|disponible|pago m[ií]nimo|pago para no generar|fecha de corte|subtotal|iva\b/i;
-const INCOMING =
-  /abono|dep[oó]sito|devoluci[oó]n|reembolso|bonificaci[oó]n|cashback|pago recibido|su pago|gracias por tu pago/i;
+const INCOMING = /dep[oó]sito|devoluci[oó]n|reembolso|bonificaci[oó]n|cashback/i;
+/** Pagos a la tarjeta y retiros: dinero que se mueve entre sus cuentas, no gasto. */
+const TRANSFER_LINE =
+  /pago recibido|su pago|gracias por tu pago|pago a (?:tu |la )?tarjeta|abono a (?:tu |la )?tarjeta|retiro (?:en |de )?(?:cajero|efectivo)|traspaso/i;
+/** Renglón de meses sin intereses: «COMPRA LIVERPOOL 03/12», «PANTALLA 3 DE 12 MSI». */
+export const INSTALLMENT_LINE = /\b(\d{1,2})\s*(?:de|\/)\s*(\d{1,2})\b(?=[^\d]*(?:msi|meses|\$))/i;
+
+const MAX_INSTALLMENT_MONTHS = 48;
+/** «03/11» también es una fecha: solo cuenta como MSI si el renglón lo dice («MSI», «meses», «3 de 12»). */
+const INSTALLMENT_MARKER = /msi|meses|\b\d{1,2}\s+de\s+\d{1,2}\b/i;
+
+const isInstallmentLine = (line: string): boolean => {
+  const match = INSTALLMENT_LINE.exec(line);
+  if (!match || !INSTALLMENT_MARKER.test(line)) return false;
+  const paid = Number(match[1]);
+  const total = Number(match[2]);
+  return paid >= 1 && total >= 2 && paid <= total && total <= MAX_INSTALLMENT_MONTHS;
+};
+
+export interface DetectedInstallment {
+  readonly description: string;
+  readonly monthlyPayment: Money;
+  readonly paymentNumber: number;
+  readonly months: number;
+}
+
+/** MSI que aparecen en un estado de cuenta: «PANTALLA SAMSUNG 03/12 $1,000.00». */
+export const detectInstallments = (text: string): DetectedInstallment[] =>
+  text
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(isInstallmentLine)
+    .flatMap((line) => {
+      const match = INSTALLMENT_LINE.exec(line);
+      const amountMatch = AMOUNT_IN_LINE.exec(line);
+      const amount = amountMatch?.[2] ? parseMoneyText(amountMatch[2]) : null;
+      if (!match || !amount?.ok || amount.value.isZero()) return [];
+      const description = cleanMerchant(
+        line.replace(INSTALLMENT_LINE, ' ').replace(/msi|meses sin intereses/gi, ' '),
+      );
+      return [
+        {
+          description: description || 'Compra a meses',
+          monthlyPayment: amount.value,
+          paymentNumber: Number(match[1]),
+          months: Number(match[2]),
+        },
+      ];
+    });
 
 const safeDate = (year: number, month: number, day: number): CalendarDate | null => {
   if (!Number.isInteger(year) || month < 1 || month > 12 || day < 1) return null;
@@ -96,18 +143,23 @@ export const parseChargeListing = (text: string, referenceYear: number): ListedC
     const amount = amountMatch?.[2] ? parseMoneyText(amountMatch[2]) : null;
     const lineMerchant = cleanMerchant(line);
 
-    if (!amount?.ok || amount.value.isZero() || NOT_A_CHARGE.test(line)) {
+    if (
+      !amount?.ok ||
+      amount.value.isZero() ||
+      NOT_A_CHARGE.test(line) ||
+      isInstallmentLine(line)
+    ) {
       if (lineMerchant) previousText = lineMerchant;
       continue;
     }
     const merchant = lineMerchant || previousText;
-    const isIncoming = amountMatch?.[1] === '+' || INCOMING.test(`${merchant} ${line}`);
-    charges.push({
-      merchant,
-      amount: amount.value,
-      occurredOn: date ?? lastDate,
-      kind: isIncoming ? 'refund' : 'charge',
-    });
+    const text = `${merchant} ${line}`;
+    const kind: ChargeKind = TRANSFER_LINE.test(text)
+      ? 'transfer'
+      : amountMatch?.[1] === '+' || INCOMING.test(text)
+        ? 'refund'
+        : 'charge';
+    charges.push({ merchant, amount: amount.value, occurredOn: date ?? lastDate, kind });
     previousText = '';
   }
   return charges;

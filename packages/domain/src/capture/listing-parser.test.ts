@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseChargeListing, parseReceiptText } from './listing-parser';
+import { detectInstallments, parseChargeListing, parseReceiptText } from './listing-parser';
 
 describe('parseChargeListing (captura de pantalla o estado de cuenta)', () => {
   it('lee varios movimientos con comercio arriba del monto', () => {
@@ -60,5 +60,29 @@ describe('parseReceiptText (ticket)', () => {
 
   it('sin total no hay ticket', () => {
     expect(parseReceiptText('Gracias por su compra', 2026)).toBeNull();
+  });
+});
+
+describe('transferencias y meses sin intereses en estados de cuenta', () => {
+  it('el pago a la tarjeta es transferencia y los MSI no se cuentan como cargo nuevo', () => {
+    const statement = [
+      '03/11/2026 NETFLIX.COM $299.00',
+      '05/11/2026 PAGO RECIBIDO GRACIAS $5,000.00',
+      '10/11/2026 PANTALLA SAMSUNG 03/12 MSI $1,000.00',
+      '12/11/2026 LIVERPOOL 2 DE 6 $500.00',
+    ].join('\n');
+    const charges = parseChargeListing(statement, 2026);
+    expect(charges.map((charge) => [charge.merchant, charge.kind])).toEqual([
+      ['NETFLIX.COM', 'charge'],
+      ['PAGO RECIBIDO GRACIAS', 'transfer'],
+    ]);
+    expect(detectInstallments(statement)).toEqual([
+      expect.objectContaining({ description: 'PANTALLA SAMSUNG', paymentNumber: 3, months: 12 }),
+      expect.objectContaining({ description: 'LIVERPOOL', paymentNumber: 2, months: 6 }),
+    ]);
+  });
+
+  it('una fecha corta no se confunde con MSI', () => {
+    expect(detectInstallments('03/11 NETFLIX $299.00')).toEqual([]);
   });
 });

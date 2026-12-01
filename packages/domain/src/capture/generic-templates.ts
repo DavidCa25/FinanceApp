@@ -9,6 +9,9 @@ const MERCHANT = String.raw`\b(?:en|a|comercio:?)\s+(?<merchant>[^$]+?)(?=\s+(?:
 /** Palabras con las que los bancos en México anuncian un gasto. */
 const PURCHASE_WORDS = String.raw`compra|cargo|consumo|pago|retiro|cobro|domiciliaci[oó]n|usaste tu tarjeta|transacci[oó]n|disposici[oó]n|autoriza(?:mos|da|do)|aprobad[ao]|realizaste|se realiz[oó]`;
 const PURCHASE = new RegExp(PURCHASE_WORDS, 'i');
+/** Movimientos entre cuentas propias: pago de tarjeta, retiro en cajero, traspasos. */
+export const TRANSFER =
+  /pago (?:a|de) (?:tu |la )?tarjeta|recibimos (?:tu|su) pago|pago recibido|gracias por tu pago|abono a (?:tu |la )?tarjeta|retiro (?:en|de) (?:efectivo|cajero)|retiraste|disposici[oó]n en cajero|traspaso|transferencia (?:entre|a) (?:tus |mis )?cuentas/i;
 
 const optional = (pattern: string): string => `(?=(?:.*?${pattern})?)`;
 
@@ -17,6 +20,16 @@ const optional = (pattern: string): string => `(?=(?:.*?${pattern})?)`;
  * cualquier orden. Las plantillas de cada banco (`BANK_MESSAGE_TEMPLATES`) se prueban antes.
  */
 export const GENERIC_MESSAGE_TEMPLATES: readonly MessageTemplate[] = [
+  {
+    // «Recibimos tu pago de $5,000 a tu tarjeta terminación 1234», «Retiro en cajero por $500».
+    // Va primero: «pago» también es palabra de compra y esto no es gasto.
+    id: 'generic-transfer',
+    bankId: null,
+    channels: CAPTURE_CHANNELS,
+    detect: TRANSFER,
+    extract: new RegExp(`\\$\\s?(?<amount>[0-9][0-9.,]*)${optional(LAST4)}`, 'i'),
+    kind: 'transfer',
+  },
   {
     id: 'generic-refund',
     bankId: null,

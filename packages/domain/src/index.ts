@@ -16,6 +16,7 @@ export * from './categories/categorize-merchant';
 export * from './categories/category';
 export * from './couple/loans';
 export * from './couple/settlement';
+export * from './debt/debt-payoff';
 export * from './goals/goal-planner';
 export * from './insights/advisor';
 export * from './insights/financial-health';

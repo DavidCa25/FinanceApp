@@ -30,7 +30,15 @@ export const CATEGORY_IDS = [
   'income',
   'other',
 ] as const;
-export type CategoryId = (typeof CATEGORY_IDS)[number];
+export type BuiltInCategoryId = (typeof CATEGORY_IDS)[number];
+/** Categoría creada por el hogar (ej. «Juliette», «Gasolina del trabajo»). */
+export type CustomCategoryId = `custom-${string}`;
+export type CategoryId = BuiltInCategoryId | CustomCategoryId;
+
+const CUSTOM_CATEGORY_ID = /^custom-[0-9a-f-]{36}$/;
+
+export const isCustomCategoryId = (value: string): value is CustomCategoryId =>
+  CUSTOM_CATEGORY_ID.test(value);
 
 export const isCategoryId = (value: string): value is CategoryId =>
-  (CATEGORY_IDS as readonly string[]).includes(value);
+  (CATEGORY_IDS as readonly string[]).includes(value) || isCustomCategoryId(value);
