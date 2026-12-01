@@ -11,7 +11,6 @@ import type {
   PayScheduleRepository,
 } from '@nido/application';
 import {
-  BUDGET_CONCEPTS,
   type BudgetConcept,
   type CalendarDate,
   err,

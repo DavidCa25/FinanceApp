@@ -1,5 +1,6 @@
 import { Button, Screen, ScreenHeader, Section } from '@nido/ui';
 import { useSignOut } from '@/features/auth';
+import { YourDataSection } from '@/features/closing';
 import { ThemePreferenceSelector } from '../components/theme-preference-selector';
 import { strings } from '../strings';
 
@@ -19,6 +20,7 @@ export function SettingsScreen({ onBack }: { readonly onBack: () => void }) {
         loading={isSigningOut}
         fullWidth
       />
+      <YourDataSection />
     </Screen>
   );
 }

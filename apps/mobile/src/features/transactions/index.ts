@@ -1,3 +1,4 @@
+export { useOfflineSync, usePendingUploads } from './hooks/use-offline-sync';
 export { useCategories, useInbox } from './hooks/use-transactions';
 export { InboxScreen } from './screens/inbox-screen';
 export { MovementsScreen } from './screens/movements-screen';

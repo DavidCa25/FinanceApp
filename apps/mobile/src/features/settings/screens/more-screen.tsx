@@ -26,7 +26,10 @@ export type MoreDestination =
   | 'netWorth'
   | 'reports'
   | 'deductibles'
-  | 'moneyDate';
+  | 'moneyDate'
+  | 'projects'
+  | 'categories'
+  | 'debts';
 
 const groups: ReadonlyArray<{
   title: string;
@@ -50,6 +53,8 @@ const groups: ReadonlyArray<{
       { to: 'subscriptions', label: strings.more.subscriptions, icon: 'wallet' },
       { to: 'reports', label: strings.more.reports, icon: 'pie' },
       { to: 'deductibles', label: strings.more.deductibles, icon: 'income' },
+      { to: 'projects', label: strings.more.projects, icon: 'goal' },
+      { to: 'categories', label: strings.more.categories, icon: 'pie' },
     ],
   },
   {
@@ -61,6 +66,7 @@ const groups: ReadonlyArray<{
       { to: 'annual', label: strings.more.annual, icon: 'calendar' },
       { to: 'aguinaldo', label: strings.more.aguinaldo, icon: 'gift' },
       { to: 'netWorth', label: strings.more.netWorth, icon: 'wallet' },
+      { to: 'debts', label: strings.more.debts, icon: 'card' },
     ],
   },
   {

@@ -73,6 +73,10 @@ export const strings = {
     uncategorized: 'Sin categoría',
     refund: 'Devolución',
     toTeach: 'Avisos por enseñar',
+    waitingSignal: (count: number) =>
+      count === 1
+        ? '1 registro espera señal para subirse.'
+        : `${count} registros esperan señal para subirse.`,
     toTeachHint:
       'No entendimos estos avisos. Enséñanos su formato una vez y los siguientes llegarán solos.',
     possibleDuplicate: '¿Duplicado?',

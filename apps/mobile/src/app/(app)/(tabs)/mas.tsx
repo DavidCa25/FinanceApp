@@ -26,6 +26,9 @@ const ROUTES: Record<MoreDestination, string> = {
   reports: '/reportes',
   deductibles: '/deducibles',
   moneyDate: '/cita',
+  projects: '/proyectos',
+  categories: '/categorias',
+  debts: '/deudas',
 };
 
 export default function MoreRoute() {
