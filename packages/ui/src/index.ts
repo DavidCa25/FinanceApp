@@ -14,6 +14,7 @@ export * from './patterns/bar-list';
 export * from './patterns/empty-state';
 export * from './patterns/list-row';
 export * from './patterns/numeric-keypad';
+export * from './patterns/payment-card';
 export * from './patterns/screen';
 export * from './patterns/screen-header';
 export * from './patterns/section';

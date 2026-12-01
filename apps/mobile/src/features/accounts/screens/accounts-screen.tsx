@@ -1,21 +1,9 @@
 import type { AccountOverview } from '@nido/application';
-import {
-  Button,
-  EmptyState,
-  formatCurrency,
-  ListRow,
-  ProgressBar,
-  Screen,
-  ScreenHeader,
-  Section,
-  Stack,
-  Text,
-} from '@nido/ui';
+import { Button, EmptyState, formatCurrency, Screen, ScreenHeader, Stack, Text } from '@nido/ui';
 import { QueryState } from '@/shared/components/query-state';
+import { AccountCard } from '../components/account-card';
 import { useAccountsOverview } from '../hooks/use-accounts';
 import { strings } from '../strings';
-
-const PERCENT = 100;
 
 const describeUsage = ({ account, spentThisCycle }: AccountOverview): string =>
   account.creditLimit && account.statementDay
@@ -25,42 +13,6 @@ const describeUsage = ({ account, spentThisCycle }: AccountOverview): string =>
         account.statementDay,
       )
     : strings.list.spent(formatCurrency(spentThisCycle.cents));
-
-function AccountCard({
-  overview,
-  onPress,
-}: {
-  readonly overview: AccountOverview;
-  readonly onPress: () => void;
-}) {
-  const { account, usagePercent, highUsage } = overview;
-  return (
-    <Stack gap="xxs">
-      <ListRow
-        title={account.name}
-        subtitle={describeUsage(overview)}
-        subtitleTone={highUsage ? 'danger' : 'textSecondary'}
-        trailing={
-          usagePercent !== null ? (
-            <Text
-              variant="bodyStrong"
-              tone={highUsage ? 'danger' : 'textPrimary'}
-            >{`${usagePercent}%`}</Text>
-          ) : null
-        }
-        onPress={onPress}
-      />
-      {usagePercent !== null ? (
-        <ProgressBar
-          value={usagePercent / PERCENT}
-          tone={highUsage ? 'danger' : 'inverse'}
-          height={6}
-          accessibilityLabel={strings.list.highUsage(usagePercent)}
-        />
-      ) : null}
-    </Stack>
-  );
-}
 
 export function AccountsScreen({
   onBack,
@@ -90,17 +42,16 @@ export function AccountsScreen({
             onAction={onAdd}
           />
         ) : (
-          <Section title={strings.list.title} card>
-            <Stack gap="sm" padding="xs">
-              {items.map((overview) => (
-                <AccountCard
-                  key={overview.account.id}
-                  overview={overview}
-                  onPress={() => onEdit(overview.account.id)}
-                />
-              ))}
-            </Stack>
-          </Section>
+          <Stack gap="lg">
+            {items.map((overview) => (
+              <Stack key={overview.account.id} gap="xs">
+                <AccountCard overview={overview} onPress={() => onEdit(overview.account.id)} />
+                <Text variant="caption" tone={overview.highUsage ? 'danger' : 'textSecondary'}>
+                  {describeUsage(overview)}
+                </Text>
+              </Stack>
+            ))}
+          </Stack>
         )}
       </QueryState>
     </Screen>

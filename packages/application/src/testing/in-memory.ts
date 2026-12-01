@@ -22,6 +22,7 @@ import type {
 } from '../capture/capture';
 import type {
   AccountLifecycle,
+  CardImageStorage,
   OfflineQueue,
   QueuedEntry,
   ReceiptStorage,
@@ -785,5 +786,21 @@ export class InMemoryOfflineQueue implements OfflineQueue {
   async remove(id: string): Promise<void> {
     const index = this.items.findIndex((item) => item.id === id);
     if (index >= 0) this.items.splice(index, 1);
+  }
+}
+
+export class InMemoryCardImageStorage implements CardImageStorage {
+  readonly files = new Map<string, number>();
+  async upload(accountId: string, jpeg: Uint8Array): Promise<Result<string, DataError>> {
+    const path = `household-1/${accountId}.jpg`;
+    this.files.set(path, jpeg.length);
+    return ok(path);
+  }
+  async viewUrl(path: string): Promise<Result<string, DataError>> {
+    return ok(`https://storage.test/cards/${path}`);
+  }
+  async remove(path: string): Promise<Result<void, DataError>> {
+    this.files.delete(path);
+    return ok(undefined);
   }
 }

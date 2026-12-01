@@ -90,7 +90,16 @@ create unique index installment_plans_detected_idx
   where source = 'statement';
 
 -- ---------------------------------------------------------------------------
--- Fotos de tickets (Storage privado): cada hogar solo ve su carpeta
+-- Cómo se ve cada tarjeta: estilo ilustrado del banco o foto de la tarjeta real
+-- ---------------------------------------------------------------------------
+
+alter table public.accounts
+  add column card_style text check (char_length(card_style) <= 40),
+  -- Foto del frente de la tarjeta en Storage (`cards/<hogar>/<cuenta>.jpg`).
+  add column card_image_path text check (char_length(card_image_path) <= 200);
+
+-- ---------------------------------------------------------------------------
+-- Fotos de tickets y de tarjetas (Storage privado): cada hogar solo ve su carpeta
 -- ---------------------------------------------------------------------------
 
 do $$
@@ -98,22 +107,24 @@ begin
   -- En la nube Storage siempre existe; en local solo si se levantó el servicio de Storage.
   if exists (select 1 from pg_namespace where nspname = 'storage') then
     insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-      values ('receipts', 'receipts', false, 1048576, array['image/jpeg'])
+      values
+        ('receipts', 'receipts', false, 1048576, array['image/jpeg']),
+        ('cards', 'cards', false, 1048576, array['image/jpeg'])
       on conflict (id) do nothing;
     execute $policy$
       create policy "Miembros leen los tickets de su hogar" on storage.objects
         for select to authenticated
-        using (bucket_id = 'receipts' and private.is_household_member(((storage.foldername(name))[1])::uuid))
+        using (bucket_id in ('receipts', 'cards') and private.is_household_member(((storage.foldername(name))[1])::uuid))
     $policy$;
     execute $policy$
       create policy "Miembros suben tickets a su hogar" on storage.objects
         for insert to authenticated
-        with check (bucket_id = 'receipts' and private.is_household_member(((storage.foldername(name))[1])::uuid))
+        with check (bucket_id in ('receipts', 'cards') and private.is_household_member(((storage.foldername(name))[1])::uuid))
     $policy$;
     execute $policy$
       create policy "Miembros borran tickets de su hogar" on storage.objects
         for delete to authenticated
-        using (bucket_id = 'receipts' and private.is_household_member(((storage.foldername(name))[1])::uuid))
+        using (bucket_id in ('receipts', 'cards') and private.is_household_member(((storage.foldername(name))[1])::uuid))
     $policy$;
   end if;
 end;

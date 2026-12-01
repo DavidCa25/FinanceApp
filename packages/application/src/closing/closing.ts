@@ -29,3 +29,10 @@ export interface OfflineQueue {
   add(entry: QueuedEntry): Promise<void>;
   remove(id: string): Promise<void>;
 }
+
+/** Fotos del frente de las tarjetas (espacio privado del hogar). */
+export interface CardImageStorage {
+  upload(accountId: string, jpeg: Uint8Array): Promise<Result<string, DataError>>;
+  viewUrl(path: string): Promise<Result<string, DataError>>;
+  remove(path: string): Promise<Result<void, DataError>>;
+}

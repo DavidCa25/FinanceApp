@@ -8,6 +8,7 @@ import {
   InMemoryBudgetRepository,
   InMemoryCalendarLinkRepository,
   InMemoryCaptureRepository,
+  InMemoryCardImageStorage,
   InMemoryGoalRepository,
   InMemoryHouseholdRepository,
   InMemoryIncomeRepository,
@@ -82,6 +83,7 @@ export const createTestPorts = (today = '2026-12-06T12:00:00') => ({
   receipts: new InMemoryReceiptStorage(),
   lifecycle: new InMemoryAccountLifecycle(),
   offlineQueue: new InMemoryOfflineQueue(),
+  cardImages: new InMemoryCardImageStorage(),
   newLocalId: () => 'local-1',
   clock: new FixedClock(today),
 });

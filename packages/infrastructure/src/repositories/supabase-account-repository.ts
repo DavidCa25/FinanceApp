@@ -16,11 +16,13 @@ export interface AccountRow {
   payment_due_day: number | null;
   current_balance_cents: number | null;
   annual_rate_percent: number | string | null;
+  card_style: string | null;
+  card_image_path: string | null;
   visibility: Account['visibility'];
 }
 
 export const ACCOUNT_COLUMNS =
-  'id, owner_id, kind, name, institution, last4, wallet_name, credit_limit_cents, statement_day, payment_due_day, current_balance_cents, annual_rate_percent, visibility';
+  'id, owner_id, kind, name, institution, last4, wallet_name, credit_limit_cents, statement_day, payment_due_day, current_balance_cents, annual_rate_percent, card_style, card_image_path, visibility';
 
 export const toAccount = (row: AccountRow): Account =>
   compact({
@@ -51,6 +53,8 @@ const toRow = (input: AccountInput) => ({
   payment_due_day: input.paymentDueDay ?? null,
   current_balance_cents: input.currentBalance?.cents ?? null,
   annual_rate_percent: input.annualRatePercent ?? null,
+  card_style: input.cardStyle ?? null,
+  card_image_path: input.cardImagePath ?? null,
   visibility: input.visibility,
 });
 

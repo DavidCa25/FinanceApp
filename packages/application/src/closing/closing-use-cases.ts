@@ -8,7 +8,7 @@ import {
   planDebtPayoff,
   type Result,
 } from '@nido/domain';
-import type { AccountRepository } from '../accounts/account';
+import type { Account, AccountInput, AccountRepository } from '../accounts/account';
 import type { LoanRepository } from '../couple/couple';
 import type { Clock } from '../shared/clock';
 import { type DataError, validationError } from '../shared/errors';
@@ -20,7 +20,13 @@ import type {
   TransactionRepository,
 } from '../transactions/transaction';
 import type { RecordQuickEntry } from '../transactions/transaction-use-cases';
-import type { AccountLifecycle, OfflineQueue, QueuedEntry, ReceiptStorage } from './closing';
+import type {
+  AccountLifecycle,
+  CardImageStorage,
+  OfflineQueue,
+  QueuedEntry,
+  ReceiptStorage,
+} from './closing';
 
 const MILLISECONDS_PER_DAY = 86_400_000;
 const CREDIT_LOOKBACK_DAYS = 60;
@@ -270,5 +276,52 @@ export class ListOfflineQueue {
   constructor(private readonly queue: OfflineQueue) {}
   execute(): Promise<QueuedEntry[]> {
     return this.queue.list();
+  }
+}
+
+// ----------------------------------------------------------------- Foto de la tarjeta
+
+const withoutPhoto = (account: Account): AccountInput => {
+  const { id: _id, ownerId: _owner, cardImagePath: _photo, ...input } = account;
+  return input;
+};
+
+/** Usa la foto de la tarjeta real como su diseño. */
+export class SetCardPhoto {
+  constructor(
+    private readonly storage: CardImageStorage,
+    private readonly accounts: AccountRepository,
+  ) {}
+
+  async execute(account: Account, jpeg: Uint8Array): Promise<Result<Account, DataError>> {
+    const path = await this.storage.upload(account.id, jpeg);
+    if (!path.ok) return path;
+    return this.accounts.update(account.id, {
+      ...withoutPhoto(account),
+      cardImagePath: path.value,
+    });
+  }
+}
+
+/** Quita la foto: la tarjeta vuelve al estilo ilustrado de su banco. */
+export class RemoveCardPhoto {
+  constructor(
+    private readonly storage: CardImageStorage,
+    private readonly accounts: AccountRepository,
+  ) {}
+
+  async execute(account: Account): Promise<Result<Account, DataError>> {
+    if (account.cardImagePath) {
+      const removed = await this.storage.remove(account.cardImagePath);
+      if (!removed.ok) return removed;
+    }
+    return this.accounts.update(account.id, withoutPhoto(account));
+  }
+}
+
+export class GetCardImageUrl {
+  constructor(private readonly storage: CardImageStorage) {}
+  execute(path: string) {
+    return this.storage.viewUrl(path);
   }
 }

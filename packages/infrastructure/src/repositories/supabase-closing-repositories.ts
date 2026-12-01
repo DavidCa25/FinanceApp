@@ -1,5 +1,6 @@
 import type {
   AccountLifecycle,
+  CardImageStorage,
   DataError,
   Project,
   ProjectInput,
@@ -11,6 +12,7 @@ import { type SupabaseContext, toDataError } from './supabase-context';
 
 const PROJECT_COLUMNS = 'id, name, emoji, visibility';
 const RECEIPTS_BUCKET = 'receipts';
+const CARDS_BUCKET = 'cards';
 /** Las ligas para ver un ticket duran una hora. */
 const RECEIPT_URL_SECONDS = 3600;
 
@@ -71,6 +73,33 @@ export class SupabaseReceiptStorage implements ReceiptStorage {
 
   async remove(path: string): Promise<Result<void, DataError>> {
     const { error } = await this.context.client.storage.from(RECEIPTS_BUCKET).remove([path]);
+    return error ? err(toDataError(error)) : ok(undefined);
+  }
+}
+
+/** Fotos del frente de las tarjetas en el bucket privado `cards/<hogar>/<cuenta>.jpg`. */
+export class SupabaseCardImageStorage implements CardImageStorage {
+  constructor(private readonly context: SupabaseContext) {}
+
+  async upload(accountId: string, jpeg: Uint8Array): Promise<Result<string, DataError>> {
+    const householdId = await this.context.householdId();
+    if (!householdId.ok) return householdId;
+    const path = `${householdId.value}/${accountId}.jpg`;
+    const { error } = await this.context.client.storage
+      .from(CARDS_BUCKET)
+      .upload(path, jpeg, { contentType: 'image/jpeg', upsert: true });
+    return error ? err(toDataError(error)) : ok(path);
+  }
+
+  async viewUrl(path: string): Promise<Result<string, DataError>> {
+    const { data, error } = await this.context.client.storage
+      .from(CARDS_BUCKET)
+      .createSignedUrl(path, RECEIPT_URL_SECONDS);
+    return error ? err(toDataError(error)) : ok(data.signedUrl);
+  }
+
+  async remove(path: string): Promise<Result<void, DataError>> {
+    const { error } = await this.context.client.storage.from(CARDS_BUCKET).remove([path]);
     return error ? err(toDataError(error)) : ok(undefined);
   }
 }

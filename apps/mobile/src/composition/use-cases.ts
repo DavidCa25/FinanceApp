@@ -13,6 +13,7 @@ import {
   type BudgetRepository,
   type CalendarLinkRepository,
   type CaptureRepository,
+  type CardImageStorage,
   type CategoryRepository,
   type Clock,
   ConfirmAllInbox,
@@ -38,6 +39,7 @@ import {
   GetAguinaldoPlans,
   GetAnnualPlan,
   GetBudgetOverview,
+  GetCardImageUrl,
   GetCoupleBalance,
   GetDebtPlan,
   GetDeductibles,
@@ -92,6 +94,7 @@ import {
   RecordQuickEntryOffline,
   RecordSettlement,
   RemoveAnnualExpense,
+  RemoveCardPhoto,
   RemoveCategory,
   RemoveIncome,
   RemoveInstallment,
@@ -112,6 +115,7 @@ import {
   SavePaySchedule,
   SavePerson,
   SaveRuleSettings,
+  SetCardPhoto,
   type SettlementRepository,
   SignInWithGoogle,
   SignOut,
@@ -154,6 +158,7 @@ export interface AppPorts {
   readonly receipts: ReceiptStorage;
   readonly lifecycle: AccountLifecycle;
   readonly offlineQueue: OfflineQueue;
+  readonly cardImages: CardImageStorage;
   /** Identificadores locales para la bandeja de salida (fijos en pruebas). */
   readonly newLocalId: () => string;
   readonly clock: Clock;
@@ -191,6 +196,7 @@ export const buildUseCases = (ports: AppPorts, calendarBaseUrl: string) => {
     receipts,
     lifecycle,
     offlineQueue,
+    cardImages,
     newLocalId,
     clock,
   } = ports;
@@ -229,6 +235,9 @@ export const buildUseCases = (ports: AppPorts, calendarBaseUrl: string) => {
       overview: new GetAccountsOverview(accounts, transactions, clock),
       save: new SaveAccount(accounts),
       archive: new ArchiveAccount(accounts),
+      setPhoto: new SetCardPhoto(cardImages, accounts),
+      removePhoto: new RemoveCardPhoto(cardImages, accounts),
+      photoUrl: new GetCardImageUrl(cardImages),
     },
     transactions: {
       quickEntry: new RecordQuickEntryOffline(quickEntry, offlineQueue, clock, newLocalId),
