@@ -15,6 +15,7 @@ import {
   type BudgetConcept,
   type CalendarDate,
   err,
+  isBudgetConcept,
   type Money,
   ok,
   type PayFrequency,
@@ -168,9 +169,6 @@ export class SupabaseIncomeRepository implements IncomeRepository {
 
 // ------------------------------------------------------------------ Presupuesto
 
-const isConcept = (value: string): value is BudgetConcept =>
-  (BUDGET_CONCEPTS as readonly string[]).includes(value);
-
 export class SupabaseBudgetRepository implements BudgetRepository {
   constructor(private readonly context: SupabaseContext) {}
 
@@ -181,7 +179,7 @@ export class SupabaseBudgetRepository implements BudgetRepository {
     if (error) return err(toDataError(error));
     const allocations: Partial<Record<BudgetConcept, Money>> = {};
     for (const row of data)
-      if (isConcept(row.concept)) allocations[row.concept] = moneyFromCents(row.amount_cents);
+      if (isBudgetConcept(row.concept)) allocations[row.concept] = moneyFromCents(row.amount_cents);
     return ok(allocations);
   }
 

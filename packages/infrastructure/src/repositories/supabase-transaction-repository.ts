@@ -3,6 +3,7 @@ import type {
   CategoryRepository,
   DataError,
   DeductibleKind,
+  NewCategory,
   NewTransaction,
   Transaction,
   TransactionCapture,
@@ -46,10 +47,13 @@ interface TransactionRow {
   original_currency: string | null;
   possible_duplicate_of: string | null;
   deductible_kind: DeductibleKind | null;
+  transfer_account_id: string | null;
+  project_id: string | null;
+  receipt_path: string | null;
 }
 
 const COLUMNS =
-  'id, created_by, paid_by, account_id, kind, amount_cents, occurred_at, merchant, category_id, note, status, split, visibility, source, location_lat, location_lng, location_label, card_last4, original_amount_cents, original_currency, possible_duplicate_of, deductible_kind';
+  'id, created_by, paid_by, account_id, kind, amount_cents, occurred_at, merchant, category_id, note, status, split, visibility, source, location_lat, location_lng, location_label, card_last4, original_amount_cents, original_currency, possible_duplicate_of, deductible_kind, transfer_account_id, project_id, receipt_path';
 
 const MANUAL_SOURCE = 'manual';
 
@@ -91,6 +95,9 @@ const toTransaction = (row: TransactionRow): Transaction => ({
       : null,
   ...(row.source === MANUAL_SOURCE ? {} : { capture: captureOf(row) }),
   ...(row.deductible_kind ? { deductibleKind: row.deductible_kind } : {}),
+  ...(row.transfer_account_id ? { transferAccountId: row.transfer_account_id } : {}),
+  ...(row.project_id ? { projectId: row.project_id } : {}),
+  ...(row.receipt_path ? { receiptPath: row.receipt_path } : {}),
 });
 
 const changesToRow = (changes: TransactionChanges): Record<string, unknown> => {
@@ -104,6 +111,8 @@ const changesToRow = (changes: TransactionChanges): Record<string, unknown> => {
   if (changes.visibility) row.visibility = changes.visibility;
   if (changes.occurredAt) row.occurred_at = changes.occurredAt.toISOString();
   if (changes.deductibleKind !== undefined) row.deductible_kind = changes.deductibleKind;
+  if (changes.projectId !== undefined) row.project_id = changes.projectId;
+  if (changes.receiptPath !== undefined) row.receipt_path = changes.receiptPath;
   return row;
 };
 
@@ -118,6 +127,7 @@ export class SupabaseTransactionRepository implements TransactionRepository {
     if (filter.status) query = query.eq('status', filter.status);
     if (filter.from) query = query.gte('occurred_at', filter.from.toISOString());
     if (filter.to) query = query.lte('occurred_at', filter.to.toISOString());
+    if (filter.projectId) query = query.eq('project_id', filter.projectId);
     if (filter.search) query = query.ilike('merchant', `%${filter.search.replace(/[%_]/g, '')}%`);
     if (filter.limit) query = query.limit(filter.limit);
     const { data, error } = await query;
@@ -153,6 +163,8 @@ export class SupabaseTransactionRepository implements TransactionRepository {
         split: input.split,
         visibility: input.visibility,
         source: input.source,
+        transfer_account_id: input.transferAccountId ?? null,
+        project_id: input.projectId ?? null,
         confirmed_at: input.status === 'confirmed' ? new Date().toISOString() : null,
       })
       .select(COLUMNS)
@@ -192,6 +204,29 @@ export class SupabaseTransactionRepository implements TransactionRepository {
   }
 }
 
+interface CategoryRow {
+  id: string;
+  name: string;
+  concept: BudgetConcept;
+  is_small_spend: boolean;
+  household_id: string | null;
+}
+
+const CATEGORY_COLUMNS = 'id, name, concept, is_small_spend, household_id';
+const CUSTOM_SORT_ORDER = 1000;
+
+const toCategory = (row: CategoryRow): Category | null =>
+  isCategoryId(row.id)
+    ? {
+        id: row.id,
+        name: row.name,
+        concept: row.concept,
+        isSmallSpend: row.is_small_spend,
+        custom: row.household_id !== null,
+      }
+    : null;
+
+/** Catálogo general y categorías propias del hogar (se cachea hasta que cambie). */
 export class SupabaseCategoryRepository implements CategoryRepository {
   private cache: Category[] | null = null;
 
@@ -201,21 +236,48 @@ export class SupabaseCategoryRepository implements CategoryRepository {
     if (this.cache) return ok(this.cache);
     const { data, error } = await this.context.client
       .from('categories')
-      .select('id, name, concept, is_small_spend')
-      .order('sort_order');
+      .select(CATEGORY_COLUMNS)
+      .order('sort_order')
+      .order('name');
     if (error) return err(toDataError(error));
-    this.cache = data.flatMap((row) =>
-      isCategoryId(row.id)
-        ? [
-            {
-              id: row.id,
-              name: row.name,
-              concept: row.concept as BudgetConcept,
-              isSmallSpend: row.is_small_spend,
-            },
-          ]
-        : [],
-    );
+    this.cache = (data as CategoryRow[])
+      .map(toCategory)
+      .filter((category): category is Category => category !== null);
     return ok(this.cache);
+  }
+
+  async create(input: NewCategory): Promise<Result<Category, DataError>> {
+    const [householdId, userId] = await Promise.all([
+      this.context.householdId(),
+      this.context.userId(),
+    ]);
+    if (!householdId.ok) return householdId;
+    if (!userId.ok) return userId;
+    const { data, error } = await this.context.client
+      .from('categories')
+      .insert({
+        household_id: householdId.value,
+        created_by: userId.value,
+        name: input.name,
+        concept: input.concept,
+        is_small_spend: input.isSmallSpend,
+        sort_order: CUSTOM_SORT_ORDER,
+      })
+      .select(CATEGORY_COLUMNS)
+      .single();
+    if (error) return err(toDataError(error));
+    this.cache = null;
+    const category = toCategory(data as CategoryRow);
+    return category ? ok(category) : err(toDataError(new Error('Categoría inválida.')));
+  }
+
+  async remove(id: CategoryId): Promise<Result<void, DataError>> {
+    const { error } = await this.context.client
+      .from('categories')
+      .delete()
+      .eq('id', id)
+      .not('household_id', 'is', null);
+    this.cache = null;
+    return error ? err(toDataError(error)) : ok(undefined);
   }
 }

@@ -42,3 +42,6 @@ export const isCustomCategoryId = (value: string): value is CustomCategoryId =>
 
 export const isCategoryId = (value: string): value is CategoryId =>
   (CATEGORY_IDS as readonly string[]).includes(value) || isCustomCategoryId(value);
+
+export const isBudgetConcept = (value: string): value is BudgetConcept =>
+  (BUDGET_CONCEPTS as readonly string[]).includes(value);
