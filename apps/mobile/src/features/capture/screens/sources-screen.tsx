@@ -14,9 +14,11 @@ import { useState } from 'react';
 import { QueryState } from '@/shared/components/query-state';
 import { errorMessage } from '@/shared/data/result-query';
 import { formatShortDate } from '@/shared/format/dates';
+import { SourceGuideCard } from '../components/source-guide-card';
 import { useForgetTemplate, useLearnedTemplates } from '../hooks/use-capture';
 import { useApiUrl, useShortcutActions, useShortcutTokens } from '../hooks/use-shortcuts';
-import { SOURCE_GUIDES, type SourceGuide, strings } from '../strings';
+import { SOURCE_GUIDES } from '../shortcut-guides';
+import { strings } from '../strings';
 
 function DeviceKey() {
   const { create } = useShortcutActions();
@@ -61,35 +63,6 @@ function DeviceKey() {
         </Stack>
       </Surface>
     </Section>
-  );
-}
-
-function GuideCard({ guide, apiUrl }: { readonly guide: SourceGuide; readonly apiUrl: string }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <Surface padding="md">
-      <Stack gap="xs">
-        <ListRow
-          title={guide.title}
-          subtitle={guide.summary}
-          onPress={() => setOpen((value) => !value)}
-        />
-        {open ? (
-          <Stack gap="xs">
-            {guide.steps.map((step, index) => (
-              <Text key={step}>{`${index + 1}. ${step}`}</Text>
-            ))}
-            <Text variant="label">{strings.sources.url}</Text>
-            <Text selectable>{`${apiUrl}${guide.path}`}</Text>
-            <Text variant="label">{strings.sources.body}</Text>
-            <Text selectable>{guide.body}</Text>
-            <Text variant="caption" tone="textSecondary">
-              {strings.sources.header}
-            </Text>
-          </Stack>
-        ) : null}
-      </Stack>
-    </Surface>
   );
 }
 
@@ -167,7 +140,7 @@ export function SourcesScreen({ onBack }: { readonly onBack: () => void }) {
       <DeviceKey />
       <Stack gap="sm">
         {SOURCE_GUIDES.map((guide) => (
-          <GuideCard key={guide.id} guide={guide} apiUrl={apiUrl} />
+          <SourceGuideCard key={guide.id} guide={guide} apiUrl={apiUrl} />
         ))}
       </Stack>
       <Devices />

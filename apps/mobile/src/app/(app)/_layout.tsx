@@ -1,7 +1,11 @@
 import { Redirect, Stack } from 'expo-router';
+import { StyleSheet, View } from 'react-native';
 import { useSession } from '@/features/auth';
 import { useHousehold } from '@/features/household';
+import { OfflineBanner } from '@/features/system';
 import { useOfflineSync } from '@/features/transactions';
+
+export { RouteErrorBoundary as ErrorBoundary } from '@/features/system';
 
 /** Pantallas que solo tienen sentido cuando ya existe un hogar. */
 const HOUSEHOLD_SCREENS = [
@@ -12,6 +16,7 @@ const HOUSEHOLD_SCREENS = [
   'tarjetas/[id]',
   'metas/nueva',
   'metas/[id]',
+  'metas/editar/[id]',
   'ingresos',
   'presupuesto',
   'pareja',
@@ -58,17 +63,22 @@ export default function PrivateLayout() {
   const hasHousehold = household.isError || Boolean(household.data);
 
   return (
-    <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Protected guard={hasHousehold}>
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="registrar" options={{ presentation: 'modal' }} />
-        {HOUSEHOLD_SCREENS.map((name) => (
-          <Stack.Screen key={name} name={name} />
-        ))}
-      </Stack.Protected>
-      <Stack.Protected guard={!hasHousehold}>
-        <Stack.Screen name="hogar" />
-      </Stack.Protected>
-    </Stack>
+    <View style={styles.fill}>
+      <OfflineBanner />
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Protected guard={hasHousehold}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="registrar" options={{ presentation: 'modal' }} />
+          {HOUSEHOLD_SCREENS.map((name) => (
+            <Stack.Screen key={name} name={name} />
+          ))}
+        </Stack.Protected>
+        <Stack.Protected guard={!hasHousehold}>
+          <Stack.Screen name="hogar" />
+        </Stack.Protected>
+      </Stack>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({ fill: { flex: 1 } });

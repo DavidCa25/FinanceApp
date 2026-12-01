@@ -1,3 +1,4 @@
+import type { MoneyDate } from '@nido/application';
 import {
   Button,
   formatCurrency,
@@ -25,6 +26,15 @@ export function MoneyDateScreen({ onBack }: { readonly onBack: () => void }) {
   const save = useSaveMoneyDate();
   const tip = useTodayTip();
   const [agreements, setAgreements] = useState('');
+  const [editing, setEditing] = useState<MoneyDate | null>(null);
+  const startEditing = (date: MoneyDate) => {
+    setEditing(date);
+    setAgreements(date.agreements);
+  };
+  const stopEditing = () => {
+    setEditing(null);
+    setAgreements('');
+  };
   const month = reports.data?.at(-1);
   return (
     <Screen>
@@ -61,6 +71,11 @@ export function MoneyDateScreen({ onBack }: { readonly onBack: () => void }) {
       </Section>
       <Surface padding="md">
         <Stack gap="sm">
+          {editing ? (
+            <Text variant="bodyStrong">
+              {strings.moneyDate.editing(formatIsoDate(editing.heldOn.toISO()))}
+            </Text>
+          ) : null}
           <TextField
             label={strings.moneyDate.agreements}
             placeholder={strings.moneyDate.agreementsPlaceholder}
@@ -74,12 +89,20 @@ export function MoneyDateScreen({ onBack }: { readonly onBack: () => void }) {
             </Text>
           ) : null}
           <Button
-            label={strings.moneyDate.save}
+            label={editing ? strings.moneyDate.saveChanges : strings.moneyDate.save}
             disabled={!agreements.trim()}
             loading={save.isPending}
-            onPress={() => save.mutate(agreements, { onSuccess: () => setAgreements('') })}
+            onPress={() =>
+              save.mutate(
+                { agreements, ...(editing ? { id: editing.id } : {}) },
+                { onSuccess: stopEditing },
+              )
+            }
             fullWidth
           />
+          {editing ? (
+            <Button label={strings.moneyDate.cancel} variant="ghost" onPress={stopEditing} />
+          ) : null}
         </Stack>
       </Surface>
       {(dates.data ?? []).length > 0 ? (
@@ -89,6 +112,13 @@ export function MoneyDateScreen({ onBack }: { readonly onBack: () => void }) {
               key={date.id}
               title={formatIsoDate(date.heldOn.toISO())}
               subtitle={date.agreements}
+              trailing={
+                <Button
+                  label={strings.moneyDate.edit}
+                  variant="ghost"
+                  onPress={() => startEditing(date)}
+                />
+              }
             />
           ))}
         </Section>

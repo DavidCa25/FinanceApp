@@ -27,7 +27,7 @@ const createStyles = (theme: Theme) =>
       alignItems: 'center',
       gap: theme.spacing.sm,
       borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: theme.colors.border,
+      borderBottomColor: theme.materials.stroke,
     },
     content: { flex: 1, minWidth: 0 },
   });

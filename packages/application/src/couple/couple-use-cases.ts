@@ -109,8 +109,13 @@ export class RecordSettlement {
   }
 }
 
+/** Estado del préstamo junto con lo capturado (para poder corregirlo). */
+export interface LoanEntry extends LoanStatus {
+  readonly record: LoanRecord;
+}
+
 export interface LoansOverview {
-  readonly loans: readonly LoanStatus[];
+  readonly loans: readonly LoanEntry[];
   /** Positivo: les deben más de lo que deben. */
   readonly net: Money;
 }
@@ -126,21 +131,23 @@ export class GetLoans {
     if (!loans.ok) return loans;
     const today = this.clock.today();
     const statuses = loans.value
-      .map((loan) => loanStatus(loan, today))
+      .map((loan) => ({ ...loanStatus(loan, today), record: loan }))
       .sort((a, b) => Number(a.isSettled) - Number(b.isSettled));
     return ok({ loans: statuses, net: netLoans(statuses) });
   }
 }
 
+/** Registra un préstamo nuevo o corrige uno existente (con `id`). */
 export class SaveLoan {
   constructor(private readonly loans: LoanRepository) {}
 
-  execute(input: LoanInput): Promise<Result<LoanRecord, DataError>> {
+  execute(input: LoanInput, id?: string): Promise<Result<LoanRecord, DataError>> {
     if (!input.counterparty.trim())
       return Promise.resolve(err(validationError('¿A quién le prestaron o quién les prestó?')));
     if (input.principal.cents <= 0)
       return Promise.resolve(err(validationError('Escribe el monto del préstamo.')));
-    return this.loans.create({ ...input, counterparty: input.counterparty.trim() });
+    const clean = { ...input, counterparty: input.counterparty.trim() };
+    return id ? this.loans.update(id, clean) : this.loans.create(clean);
   }
 }
 
@@ -150,6 +157,22 @@ export class AddLoanPayment {
   execute(loanId: string, amount: Money): Promise<Result<void, DataError>> {
     if (amount.cents <= 0) return Promise.resolve(err(validationError('Escribe el abono.')));
     return this.loans.addPayment(loanId, amount);
+  }
+}
+
+/** Deshace un abono capturado por error. */
+export class RemoveLoanPayment {
+  constructor(private readonly loans: LoanRepository) {}
+  execute(paymentId: string) {
+    return this.loans.removePayment(paymentId);
+  }
+}
+
+/** Borra un pago entre ustedes registrado por error. */
+export class RemoveSettlement {
+  constructor(private readonly settlements: SettlementRepository) {}
+  execute(id: string) {
+    return this.settlements.remove(id);
   }
 }
 

@@ -1,11 +1,12 @@
-import type { InvestmentKind } from '@nido/application';
+import type { Investment, InvestmentKind } from '@nido/application';
 import {
   BarList,
   Button,
-  ChipGroup,
+  ConfirmButton,
   formatCurrency,
   ListRow,
   MoneyText,
+  OptionPicker,
   Screen,
   ScreenHeader,
   Section,
@@ -15,22 +16,35 @@ import {
   TextField,
 } from '@nido/ui';
 import { useState } from 'react';
+import { useCurrentUser } from '@/features/auth';
 import { QueryState } from '@/shared/components/query-state';
 import { errorMessage } from '@/shared/data/result-query';
-import { formatIsoDate } from '@/shared/format/dates';
+import { formatIsoDate, formatShortDate } from '@/shared/format/dates';
 import { moneyFromInput } from '@/shared/format/money-input';
 import { useInvestmentActions, useNetWorth } from '../hooks/use-wealth';
 import { investmentKindOptions, strings } from '../strings';
 
-function AddInvestment() {
+const pesosText = (money: { toPesos(): number } | null | undefined): string =>
+  money ? String(money.toPesos()) : '';
+
+/** Alta de una inversión, o actualización de su valor si recibe `investment`. */
+function InvestmentForm({
+  investment,
+  onDone,
+}: {
+  readonly investment?: Investment;
+  readonly onDone?: () => void;
+}) {
   const { save } = useInvestmentActions();
-  const [name, setName] = useState('');
-  const [kind, setKind] = useState<InvestmentKind>('cetes');
-  const [value, setValue] = useState('');
-  const [contributed, setContributed] = useState('');
+  const [name, setName] = useState(investment?.name ?? '');
+  const [kind, setKind] = useState<InvestmentKind>(investment?.kind ?? 'cetes');
+  const [value, setValue] = useState(pesosText(investment?.currentValue));
+  const [contributed, setContributed] = useState(pesosText(investment?.contributed));
   const current = moneyFromInput(value);
   return (
-    <Section title={strings.netWorth.addTitle}>
+    <Section
+      title={investment ? strings.netWorth.editTitle(investment.name) : strings.netWorth.addTitle}
+    >
       <Surface padding="md">
         <Stack gap="sm">
           <TextField
@@ -39,7 +53,7 @@ function AddInvestment() {
             value={name}
             onChangeText={setName}
           />
-          <ChipGroup
+          <OptionPicker
             accessibilityLabel={strings.netWorth.kind}
             options={investmentKindOptions}
             value={kind}
@@ -63,21 +77,25 @@ function AddInvestment() {
             </Text>
           ) : null}
           <Button
-            label={strings.netWorth.save}
+            label={investment ? strings.netWorth.saveChanges : strings.netWorth.save}
             disabled={!current || !name.trim()}
             loading={save.isPending}
             onPress={() =>
               current &&
               save.mutate(
                 {
-                  name,
-                  kind,
-                  currentValue: current,
-                  contributed: moneyFromInput(contributed),
-                  visibility: 'shared',
+                  input: {
+                    name,
+                    kind,
+                    currentValue: current,
+                    contributed: moneyFromInput(contributed),
+                    visibility: investment?.visibility ?? 'shared',
+                  },
+                  ...(investment ? { id: investment.id } : {}),
                 },
                 {
                   onSuccess: () => {
+                    if (onDone) return onDone();
                     setName('');
                     setValue('');
                     setContributed('');
@@ -87,6 +105,9 @@ function AddInvestment() {
             }
             fullWidth
           />
+          {onDone ? (
+            <Button label={strings.netWorth.cancel} variant="ghost" onPress={onDone} />
+          ) : null}
         </Stack>
       </Surface>
     </Section>
@@ -97,7 +118,10 @@ function AddInvestment() {
 export function NetWorthScreen({ onBack }: { readonly onBack: () => void }) {
   const worth = useNetWorth();
   const { remove } = useInvestmentActions();
+  const myId = useCurrentUser()?.id;
   const data = worth.data;
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const editing = data?.investments.find((investment) => investment.id === editingId);
   return (
     <Screen>
       <ScreenHeader title={strings.netWorth.title} onBack={onBack} />
@@ -152,28 +176,48 @@ export function NetWorthScreen({ onBack }: { readonly onBack: () => void }) {
               <ListRow
                 key={investment.id}
                 title={`${investment.name} · ${formatCurrency(investment.currentValue.cents)}`}
-                subtitle={
-                  investment.contributed
-                    ? strings.netWorth.gain(
-                        formatCurrency(
-                          investment.currentValue.cents - investment.contributed.cents,
+                subtitle={[
+                  ...(investment.contributed
+                    ? [
+                        strings.netWorth.gain(
+                          formatCurrency(
+                            investment.currentValue.cents - investment.contributed.cents,
+                          ),
                         ),
-                      )
-                    : undefined
-                }
-                trailing={
-                  <Button
-                    label={strings.netWorth.remove}
-                    variant="ghost"
-                    onPress={() => remove.mutate(investment.id)}
-                  />
-                }
+                      ]
+                    : []),
+                  strings.netWorth.updated(formatShortDate(investment.updatedAt)),
+                ].join(' · ')}
+                {...(investment.ownerId === myId
+                  ? {
+                      trailing: (
+                        <Stack gap="xxs" align="flex-end">
+                          <Button
+                            label={strings.netWorth.edit}
+                            variant="ghost"
+                            onPress={() => setEditingId(investment.id)}
+                          />
+                          <ConfirmButton
+                            label={strings.netWorth.remove}
+                            question={strings.netWorth.removeQuestion}
+                            confirmLabel={strings.netWorth.removeConfirm}
+                            onConfirm={() => remove.mutate(investment.id)}
+                            loading={remove.isPending}
+                          />
+                        </Stack>
+                      ),
+                    }
+                  : {})}
               />
             ))}
           </Section>
         ) : null}
       </QueryState>
-      <AddInvestment />
+      {editing ? (
+        <InvestmentForm key={editing.id} investment={editing} onDone={() => setEditingId(null)} />
+      ) : (
+        <InvestmentForm />
+      )}
     </Screen>
   );
 }

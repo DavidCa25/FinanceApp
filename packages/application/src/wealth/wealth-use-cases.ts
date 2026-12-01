@@ -64,12 +64,18 @@ export interface AnnualOverview {
 }
 
 /** Los regalos de cumpleaños también se apartan poco a poco, como cualquier gasto anual. */
+const GIFT_PREFIX = 'gift-';
+
+/** Los regalos de cumpleaños aparecen como gasto anual, pero se editan desde Cumpleaños. */
+export const isBirthdayGift = (expense: Pick<AnnualExpense, 'id'>): boolean =>
+  expense.id.startsWith(GIFT_PREFIX);
+
 const giftsAsAnnualExpenses = (people: readonly Person[]): AnnualExpense[] =>
   people.flatMap((person) =>
     person.giftBudget
       ? [
           {
-            id: `gift-${person.id}`,
+            id: `${GIFT_PREFIX}${person.id}`,
             name: `Regalo de ${person.name}`,
             amount: person.giftBudget,
             month: person.birthMonth,
@@ -448,9 +454,12 @@ export class SaveMoneyDate {
     private readonly clock: Clock,
   ) {}
 
-  execute(agreements: string): Promise<Result<MoneyDate, DataError>> {
+  /** Guarda los acuerdos de hoy, o corrige los de una cita anterior si recibe `id`. */
+  execute(agreements: string, id?: string): Promise<Result<MoneyDate, DataError>> {
     if (!agreements.trim())
       return Promise.resolve(err(validationError('Escriban al menos un acuerdo.')));
-    return this.dates.create(agreements.trim(), this.clock.today());
+    return id
+      ? this.dates.update(id, agreements.trim())
+      : this.dates.create(agreements.trim(), this.clock.today());
   }
 }

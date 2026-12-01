@@ -53,7 +53,9 @@ test('proyecto y categoría propia al registrar un gasto', async () => {
   for (const key of ['3', '5', '0'])
     await page.getByRole('button', { name: key, exact: true }).click();
   await page.getByLabel('¿En qué?').fill('Croquetas');
+  await page.getByRole('button', { name: /^Categoría:/ }).click();
   await page.getByRole('radio', { name: 'Juliette' }).click();
+  await page.getByRole('button', { name: /^Proyecto:/ }).click();
   await page.getByRole('radio', { name: 'Wybix' }).click();
   await page.getByRole('button', { name: 'Guardar' }).click();
   // Se cierra el registro cuando ya se guardó.

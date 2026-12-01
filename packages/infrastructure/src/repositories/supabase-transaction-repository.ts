@@ -271,6 +271,19 @@ export class SupabaseCategoryRepository implements CategoryRepository {
     return category ? ok(category) : err(toDataError(new Error('Categoría inválida.')));
   }
 
+  async update(id: CategoryId, input: NewCategory): Promise<Result<Category, DataError>> {
+    const { data, error } = await this.context.client
+      .from('categories')
+      .update({ name: input.name, concept: input.concept, is_small_spend: input.isSmallSpend })
+      .eq('id', id)
+      .select(CATEGORY_COLUMNS)
+      .single();
+    if (error) return err(toDataError(error));
+    this.cache = null;
+    const category = toCategory(data as CategoryRow);
+    return category ? ok(category) : err(toDataError(new Error('Categoría inválida.')));
+  }
+
   async remove(id: CategoryId): Promise<Result<void, DataError>> {
     const { error } = await this.context.client
       .from('categories')

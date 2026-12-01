@@ -1,5 +1,6 @@
 import { pesos } from '@nido/application/testing';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { chooseOption } from '@/test/choose-option';
 import { createTestPorts, renderWithApp, type TestPorts } from '@/test/test-container';
 import { InboxScreen } from './screens/inbox-screen';
 import { MovementsScreen } from './screens/movements-screen';
@@ -85,7 +86,8 @@ describe('detalle', () => {
     });
     const onDone = jest.fn();
     await renderWithApp(<TransactionDetailScreen id={pending.id} onDone={onDone} />, ports);
-    await fireEvent.press(await screen.findByRole('radio', { name: 'Súper' }));
+    await screen.findByLabelText('Monto');
+    await chooseOption('Categoría', 'Súper');
     await fireEvent.press(screen.getByRole('radio', { name: 'Proporcional' }));
     expect(await screen.findByText('A tu pareja le toca $400')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Confirmar' }));
@@ -206,5 +208,44 @@ describe('ubicación de Apple Pay', () => {
     expect(openURL).toHaveBeenCalledWith(
       'https://maps.apple.com/?ll=19.43,-99.16&q=Ju%C3%A1rez%2C%20CDMX',
     );
+  });
+});
+
+describe('corregir un movimiento', () => {
+  test('corrige monto, comercio y fecha de un movimiento mal leído', async () => {
+    const ports = createTestPorts();
+    const pending = await seedPending(ports, 'STARBUCKS 0231', 1_250);
+    const onDone = jest.fn();
+    await renderWithApp(<TransactionDetailScreen id={pending.id} onDone={onDone} />, ports);
+    await fireEvent.changeText(await screen.findByLabelText('Monto'), '125');
+    await fireEvent.changeText(screen.getByLabelText('Comercio o concepto'), 'Starbucks');
+    await fireEvent.changeText(screen.getByLabelText('Fecha'), '2026-12-05');
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirmar' }));
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    const saved = ports.transactions.items[0];
+    expect(saved?.amount.toPesos()).toBe(125);
+    expect(saved?.merchant).toBe('Starbucks');
+    expect(saved?.occurredAt.getDate()).toBe(5);
+    expect(saved?.occurredAt.getHours()).toBe(9);
+  });
+
+  test('no deja guardar un monto inválido', async () => {
+    const ports = createTestPorts();
+    const pending = await seedPending(ports, 'OXXO', 62);
+    await renderWithApp(<TransactionDetailScreen id={pending.id} onDone={jest.fn()} />, ports);
+    await fireEvent.changeText(await screen.findByLabelText('Monto'), '0');
+    expect(screen.getByText('Escribe un monto mayor a cero.')).toBeTruthy();
+  });
+
+  test('borrar pide confirmación y lo descarta', async () => {
+    const ports = createTestPorts();
+    const pending = await seedPending(ports, 'Doble cargo', 300);
+    const onDone = jest.fn();
+    await renderWithApp(<TransactionDetailScreen id={pending.id} onDone={onDone} />, ports);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Borrar movimiento' }));
+    expect(ports.transactions.items[0]?.status).toBe('pending');
+    await fireEvent.press(screen.getByRole('button', { name: 'Sí, borrar' }));
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    expect(ports.transactions.items[0]?.status).toBe('discarded');
   });
 });

@@ -1,6 +1,5 @@
 import {
   Button,
-  Chip,
   EmptyState,
   formatCurrency,
   ListRow,
@@ -9,6 +8,7 @@ import {
   Section,
   Stack,
   Surface,
+  Switch,
   Text,
   TextField,
 } from '@nido/ui';
@@ -39,11 +39,7 @@ function AddProject() {
             onChangeText={setEmoji}
             maxLength={4}
           />
-          <Chip
-            label={strings.list.private}
-            selected={isPrivate}
-            onPress={() => setIsPrivate((value) => !value)}
-          />
+          <Switch label={strings.list.private} value={isPrivate} onChange={setIsPrivate} />
           {create.error ? (
             <Text tone="danger" accessibilityRole="alert">
               {errorMessage(create.error)}

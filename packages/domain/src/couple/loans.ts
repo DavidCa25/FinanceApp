@@ -1,13 +1,20 @@
 import type { CalendarDate } from '../calendar/calendar-date';
 import { Money } from '../money/money';
 
+/** Un abono a un préstamo (se puede deshacer si se capturó mal). */
+export interface LoanPayment {
+  readonly id: string;
+  readonly amount: Money;
+  readonly paidOn: CalendarDate;
+}
+
 /** Préstamo con alguien de fuera del hogar: les deben (`lent`) o deben (`borrowed`). */
 export interface Loan {
   readonly id: string;
   readonly counterparty: string;
   readonly direction: 'lent' | 'borrowed';
   readonly principal: Money;
-  readonly payments: readonly Money[];
+  readonly payments: readonly LoanPayment[];
   readonly dueDate: CalendarDate | null;
 }
 
@@ -20,7 +27,7 @@ export interface LoanStatus {
 }
 
 export const loanStatus = (loan: Loan, today: CalendarDate): LoanStatus => {
-  const paid = loan.payments.reduce((sum, payment) => sum.add(payment), Money.zero());
+  const paid = loan.payments.reduce((sum, payment) => sum.add(payment.amount), Money.zero());
   const remaining = loan.principal.subtract(paid);
   const outstanding = remaining.isNegative() ? Money.zero() : remaining;
   const isSettled = outstanding.isZero();

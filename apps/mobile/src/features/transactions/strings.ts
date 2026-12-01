@@ -25,20 +25,19 @@ export const deductibleOptions: ReadonlyArray<{ value: DeductibleKind | 'none'; 
   { value: 'other', label: 'Otro' },
 ];
 
-export const splitOptions: ReadonlyArray<{ value: SplitMode; label: string }> = [
+export const splitOptions: ReadonlyArray<{
+  value: SplitMode;
+  label: string;
+  shortLabel?: string;
+}> = [
   { value: 'personal', label: 'Mío' },
   { value: 'equal', label: 'Mitad' },
-  { value: 'proportional', label: 'Proporcional' },
+  { value: 'proportional', label: 'Proporcional', shortLabel: 'Prop.' },
 ];
-
-export const visibilityOptions = [
-  { value: 'shared', label: 'Compartido' },
-  { value: 'private', label: 'Privado' },
-] as const;
 
 export const strings = {
   quickEntry: {
-    title: 'Registrar',
+    title: 'Nuevo movimiento',
     close: 'Cerrar',
     kindLabel: 'Tipo de movimiento',
     expense: 'Gasto',
@@ -57,9 +56,11 @@ export const strings = {
     account: 'Cuenta',
     noAccount: 'Sin cuenta',
     split: 'De quién',
-    visibility: 'Quién lo ve',
+    privateLabel: 'Privado',
+    privateHint: 'Tu pareja no lo ve',
     save: 'Guardar',
     amountLabel: (amount: string) => `Monto ${amount}`,
+    when: (day: string, time: string) => `${day} · ${time}`,
   },
   inbox: {
     title: 'Bandeja',
@@ -101,12 +102,21 @@ export const strings = {
     notePlaceholder: 'Opcional',
     yourShare: 'Te toca',
     partnerShare: 'A tu pareja le toca',
-    privateHint: 'Privado: tu pareja no lo ve.',
     deductible: 'Deducible de impuestos',
     receipt: 'Foto del ticket',
     openMap: 'Ver dónde fue',
     addReceipt: 'Agregar foto del ticket',
     replaceReceipt: 'Cambiar foto del ticket',
+    merchant: 'Comercio o concepto',
+    amount: 'Monto',
+    date: 'Fecha',
+    account: 'Cuenta',
+    noAccount: 'Sin cuenta',
+    invalidAmount: 'Escribe un monto mayor a cero.',
+    invalidDate: 'Escribe una fecha válida (AAAA-MM-DD).',
+    remove: 'Borrar movimiento',
+    removeQuestion: '¿Borrar este movimiento? Ya no contará en sus gastos ni en el presupuesto.',
+    removeConfirm: 'Sí, borrar',
   },
   loadError: 'No pudimos cargar la información.',
   retry: 'Reintentar',

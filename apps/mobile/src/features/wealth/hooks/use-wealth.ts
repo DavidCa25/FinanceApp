@@ -22,7 +22,8 @@ export const useAnnualActions = () => {
   const onSuccess = () => queryClient.invalidateQueries({ queryKey: queryKeys.annual });
   return {
     save: useMutation({
-      mutationFn: (input: AnnualExpenseInput) => unwrap(wealth.saveAnnual.execute(input)),
+      mutationFn: ({ input, id }: { input: AnnualExpenseInput; id?: string }) =>
+        unwrap(wealth.saveAnnual.execute(input, id)),
       onSuccess,
     }),
     remove: useMutation({
@@ -51,7 +52,8 @@ export const useInvestmentActions = () => {
   const onSuccess = () => queryClient.invalidateQueries({ queryKey: queryKeys.netWorth });
   return {
     save: useMutation({
-      mutationFn: (input: InvestmentInput) => unwrap(wealth.saveInvestment.execute(input)),
+      mutationFn: ({ input, id }: { input: InvestmentInput; id?: string }) =>
+        unwrap(wealth.saveInvestment.execute(input, id)),
       onSuccess,
     }),
     remove: useMutation({
@@ -86,7 +88,8 @@ export const useSaveMoneyDate = () => {
   const { wealth } = useContainer();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (agreements: string) => unwrap(wealth.saveMoneyDate.execute(agreements)),
+    mutationFn: ({ agreements, id }: { agreements: string; id?: string }) =>
+      unwrap(wealth.saveMoneyDate.execute(agreements, id)),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.moneyDates }),
   });
 };

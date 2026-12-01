@@ -153,5 +153,6 @@ export interface NewCategory {
 export interface CategoryRepository {
   list(): Promise<Result<Category[], DataError>>;
   create(input: NewCategory): Promise<Result<Category, DataError>>;
+  update(id: CategoryId, input: NewCategory): Promise<Result<Category, DataError>>;
   remove(id: CategoryId): Promise<Result<void, DataError>>;
 }

@@ -3,6 +3,7 @@ import { domainError, err } from '@nido/domain';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { ProjectDetailScreen, ProjectsScreen } from '@/features/projects';
 import { QuickEntryScreen } from '@/features/transactions';
+import { chooseOption } from '@/test/choose-option';
 import { createTestPorts, renderWithApp } from '@/test/test-container';
 import { CategoriesScreen } from './screens/categories-screen';
 import { DebtsScreen } from './screens/debts-screen';
@@ -21,13 +22,9 @@ describe('transferencias y sin internet', () => {
     await renderWithApp(<QuickEntryScreen onDone={onDone} />, ports);
     await fireEvent.press(screen.getByRole('radio', { name: 'Transferencia' }));
     await type('500');
-    // «De la cuenta» va primero; «A la cuenta» después.
-    const [fromNomina] = await screen.findAllByRole('radio', { name: 'Nómina' });
-    if (!fromNomina) throw new Error('cuenta');
-    await fireEvent.press(fromNomina);
-    const toInvex = screen.getAllByRole('radio', { name: 'Invex' }).at(-1);
-    if (!toInvex) throw new Error('cuenta destino');
-    await fireEvent.press(toInvex);
+    await screen.findByRole('button', { name: /^De la cuenta:/ });
+    await chooseOption('De la cuenta', 'Nómina');
+    await chooseOption('A la cuenta', 'Invex');
     await fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
     await waitFor(() => expect(onDone).toHaveBeenCalled());
     expect(ports.transactions.items[0]).toMatchObject({ kind: 'transfer', categoryId: null });
@@ -80,6 +77,8 @@ describe('categorías, deudas y sus datos', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Crear categoría' }));
     expect(await screen.findByText('Juliette')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Borrar' }));
+    expect(screen.getByText('Juliette')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Sí, borrar' }));
     await waitFor(() => expect(screen.queryByText('Juliette')).toBeNull());
   });
 
@@ -120,5 +119,55 @@ describe('categorías, deudas y sus datos', () => {
     await fireEvent.changeText(screen.getByLabelText('Escribe BORRAR para confirmar'), 'borrar');
     await fireEvent.press(screen.getByRole('button', { name: 'Borrar mi cuenta para siempre' }));
     await waitFor(() => expect(ports.lifecycle.deleted).toBe(true));
+  });
+});
+
+describe('corregir proyectos y categorías', () => {
+  test('renombra un proyecto y cambia su emoji', async () => {
+    const ports = createTestPorts();
+    const created = await ports.projects.create({
+      name: 'Wybx',
+      emoji: null,
+      visibility: 'shared',
+    });
+    if (!created.ok) throw new Error('seed');
+    await renderWithApp(<ProjectDetailScreen id={created.value.id} onBack={jest.fn()} />, ports);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Cambiar nombre o emoji' }));
+    await fireEvent.changeText(screen.getByLabelText('Nombre'), 'Wybix');
+    await fireEvent.changeText(screen.getByLabelText('Emoji (opcional)'), '🐶');
+    await fireEvent.press(screen.getByRole('button', { name: 'Guardar cambios' }));
+    await waitFor(() =>
+      expect(ports.projects.items[0]).toMatchObject({ name: 'Wybix', emoji: '🐶' }),
+    );
+  });
+
+  test('cambia el concepto de una categoría propia', async () => {
+    const ports = createTestPorts();
+    await ports.categories.create({ name: 'Gasolina', concept: 'variable', isSmallSpend: false });
+    await renderWithApp(<CategoriesScreen onBack={jest.fn()} />, ports);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Editar' }));
+    expect(screen.getByText('Editar Gasolina')).toBeTruthy();
+    await chooseOption('Cuenta en el presupuesto como', 'Fijos');
+    await fireEvent.press(screen.getByRole('button', { name: 'Guardar cambios' }));
+    await waitFor(() =>
+      expect(ports.categories.categories.find((item) => item.name === 'Gasolina')?.concept).toBe(
+        'fixed',
+      ),
+    );
+  });
+});
+
+describe('controles nuevos', () => {
+  test('«Es gasto hormiga» es un interruptor', async () => {
+    const ports = createTestPorts();
+    await renderWithApp(<CategoriesScreen onBack={jest.fn()} />, ports);
+    const toggle = await screen.findByRole('switch', { name: 'Es gasto hormiga' });
+    expect(toggle.props.accessibilityState).toMatchObject({ checked: false });
+    await fireEvent.press(toggle);
+    expect(
+      screen.getByRole('switch', { name: 'Es gasto hormiga' }).props.accessibilityState,
+    ).toMatchObject({
+      checked: true,
+    });
   });
 });

@@ -87,7 +87,8 @@ CI corre todo esto en cada Pull Request.
    4. Copia el ID y el secreto del cliente a Supabase › Authentication › Sign In / Providers › Google y actívalo.
 3. **URLs permitidas:** en Supabase › Authentication › URL Configuration:
    - Site URL: la URL de Cloudflare (ej. `https://nido.<tu-subdominio>.workers.dev`).
-   - Redirect URLs: esa misma URL y `http://localhost:8081`.
+   - Redirect URLs: esa misma URL, la de las vistas previas de los PR (`https://*-financeapp.<tu-subdominio>.workers.dev/**`) y `http://localhost:8081`.
+   - Si al volver de Google Safari dice que no puede acceder al servidor, el Site URL sigue en `localhost`: Supabase regresa ahí cuando la dirección de la app no está en la lista.
 
 ## Publicar en Cloudflare (Workers, archivos estáticos)
 
@@ -122,6 +123,31 @@ Todo se conecta con la app **Atajos** del iPhone, sin Mac y sin costo. En Nido: 
 | Correo                             | Google Apps Script (abajo)                           | `/ingest/email`        |
 
 Todas usan el encabezado `Authorization: Bearer <tu clave>`.
+
+### Apple Pay, paso a paso (iOS 26)
+
+1. **Clave y URL:** en Nido › Fuentes y atajos crea la clave y cópiala a Notas junto con la URL. La clave solo se muestra una vez.
+2. **Automatización, no atajo:** abre Atajos › **Automatización** › + › **Transacción**. Elige tus tarjetas (pueden ser varias), marca **Ejecutar de inmediato** y toca **Siguiente**.
+3. **Si sale «¿Qué quieres que haga tu atajo?»:** es Apple Intelligence. No escribas nada y toca **Editar**. Otra opción es pegar el texto que trae la guía de la app y luego cambiar `TU_CLAVE` por tu clave.
+4. **Ubicación:** agrega **Obtener ubicación actual**.
+5. **Envío a Nido:** agrega **Obtener contenido de URL** con la URL, método **POST**, el encabezado `Authorization` = `Bearer nido_…` y un cuerpo **JSON** con estos campos:
+
+   | Campo           | De dónde sale                                                           |
+   | --------------- | ----------------------------------------------------------------------- |
+   | `amount`        | Entrada de atajo › Tipo **Transacción** › **Cantidad**                  |
+   | `merchant`      | Entrada de atajo › Tipo **Transacción** › **Comercio**                  |
+   | `card`          | Entrada de atajo › Tipo **Transacción** › **Tarjeta o pase** (opcional) |
+   | `latitude`      | Ubicación actual › **Latitud**                                          |
+   | `longitude`     | Ubicación actual › **Longitud**                                         |
+   | `locationLabel` | Ubicación actual › **Ciudad**                                           |
+
+6. **Prueba:** paga algo pequeño. Si pide permiso de ubicación, elige «Permitir al usar la app»; si el pago llega sin lugar, cámbialo a «Siempre».
+
+Tropiezos conocidos:
+
+- **«Todos los atajos» y «No hay atajos»:** estás en la lista de atajos normales. Regresa y entra a Automatización.
+- **Solo ves Tamaño, Extensión, Nombre…:** cambia **Tipo** de «Texto» a «Transacción» o «Ubicación».
+- **Llega sin ubicación:** la clave debe ser exactamente `longitude`, con «e» al final.
 
 **El sistema aprende solo.** Si llega un aviso con un formato que no conocemos, aparece en la Bandeja en «Avisos por enseñar». Tocas el monto y el comercio una vez y Nido aprende ese formato para todo el hogar: los avisos parecidos que esperaban pasan a la bandeja y los siguientes llegan solos. Lo mismo con las categorías: si corriges una, el comercio queda aprendido.
 
@@ -191,6 +217,16 @@ Con la app gratuita **Scriptable**: Más › Consejero › Widget de pantalla de
 - **Patrimonio e inversiones:** lo que tienen menos lo que deben; foto mensual automática. Registra el saldo de tus cuentas y la tasa de tus tarjetas en Tarjetas y cuentas.
 - **Reportes**, **deducibles** (se marcan en el detalle de un gasto) y **cita de dinero** mensual con sus acuerdos.
 
+### Si cada quien ya creó su propio hogar
+
+No hace falta borrar nada. Quien se va a mudar debe estar sola o solo en su hogar:
+
+1. Tu pareja abre **Pareja** y toca «Generar código» (vence en 24 horas y sirve una vez).
+2. Tú abres **Pareja**, escribes el código en «¿Tu pareja ya tiene su propio hogar en Nido?» y tocas «Unirme al hogar de mi pareja», y confirmas.
+3. Todo lo tuyo (cuentas, movimientos, metas, MSI, cumpleaños, préstamos, inversiones, proyectos, categorías, claves de atajos…) pasa al hogar de tu pareja; **lo privado sigue privado**. Tu hogar anterior desaparece.
+
+Si los dos tienen algo con la misma llave, manda lo del hogar al que te unes: presupuesto por concepto, categorías aprendidas, reglas de avisos y decisiones de suscripciones. Las categorías propias con el mismo nombre se fusionan, el patrimonio de cada mes se suma y las fotos de tickets y tarjetas se siguen viendo sin volver a subirlas.
+
 ## Etapa de cierre
 
 - **Transferencias:** pagar la tarjeta desde débito, retirar del cajero o mover al ahorro no cuentan como gasto. En el registro rápido elige «Transferencia» (de una cuenta a otra). Los avisos de «Recibimos tu pago…» y «Retiro en cajero…» se reconocen solos.
@@ -203,6 +239,15 @@ Con la app gratuita **Scriptable**: Más › Consejero › Widget de pantalla de
 - **Foto del ticket:** en el detalle de un gasto. Se comprime (~150 KB) para cuidar el plan gratis.
 - **Sin internet:** la app abre sin señal y el registro rápido se guarda en el iPhone con su hora; se sube solo al volver la señal.
 - **Tarjetas con su diseño** (Tarjetas): cada cuenta se dibuja como tarjeta con los colores de su banco (BBVA, Banamex, Stori, Plata, RappiCard, Invex, PayPal, Nu…), con terminación y uso del límite. Para el diseño exacto, en la cuenta toca «Usar foto de mi tarjeta» y toma la foto del frente (tapa el número si viene completo al frente). La foto es privada del hogar.
+- **Pantallas de estado:** enlace roto (404) con «Ir al inicio»; error inesperado con «Intentar de nuevo» en lugar de pantalla en blanco; franja «Sin conexión» mientras no hay señal; «Sin conexión» o el error del servidor en cada pantalla que carga datos; si Google regresa con error (cancelaste, tardó demasiado, Google no activado), el login lo explica; y una página sin conexión si la app se abre sin señal por primera vez.
+- **Todo se puede corregir:** en un movimiento, monto, comercio, fecha y cuenta (y borrarlo). También se puede:
+  - **Metas:** editarlas, quitar un aporte equivocado y archivarlas.
+  - **Préstamos:** editarlos y deshacer un abono.
+  - **Pagos entre ustedes:** borrar uno registrado por error.
+  - **Inversiones:** actualizar su valor.
+  - **Otros registros:** editar MSI, gastos anuales, cumpleaños, proyectos, categorías propias, el nombre del hogar y los acuerdos de la cita de dinero.
+
+  Borrar siempre pide confirmación.
 - **Sus datos** (Ajustes): exportar movimientos a CSV y borrar la cuenta (si tu pareja sigue en el hogar, lo que registró se queda).
 
 > Las fotos de tickets y de tarjetas usan Supabase Storage. En la nube ya existe; en local solo si se levanta el servicio de Storage (`npx supabase start` sin excluirlo).

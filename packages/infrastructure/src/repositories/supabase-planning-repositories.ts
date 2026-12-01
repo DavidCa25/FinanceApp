@@ -2,6 +2,7 @@ import type {
   BudgetRepository,
   DataError,
   Goal,
+  GoalChanges,
   GoalInput,
   GoalRepository,
   Income,
@@ -208,11 +209,16 @@ export interface GoalRow {
   scope: Goal['scope'];
   project: string | null;
   goal_milestones: Array<{ id: string; label: string; amount_cents: number; due_date: string }>;
-  goal_contributions: Array<{ amount_cents: number }>;
+  goal_contributions: Array<{
+    id: string;
+    amount_cents: number;
+    contributed_on: string;
+    created_by: string;
+  }>;
 }
 
 export const GOAL_COLUMNS =
-  'id, created_by, name, target_cents, due_date, scope, project, goal_milestones(id, label, amount_cents, due_date), goal_contributions(amount_cents)';
+  'id, created_by, name, target_cents, due_date, scope, project, goal_milestones(id, label, amount_cents, due_date), goal_contributions(id, amount_cents, contributed_on, created_by)';
 
 export const toGoal = (row: GoalRow): Goal => ({
   id: row.id,
@@ -228,6 +234,14 @@ export const toGoal = (row: GoalRow): Goal => ({
   dueDate: dateFromIso(row.due_date),
   scope: row.scope,
   project: row.project,
+  contributions: row.goal_contributions
+    .map((contribution) => ({
+      id: contribution.id,
+      amount: moneyFromCents(contribution.amount_cents),
+      on: dateFromIso(contribution.contributed_on),
+      createdBy: contribution.created_by,
+    }))
+    .sort((a, b) => b.on.compareTo(a.on)),
   milestones: row.goal_milestones
     .map((milestone) => ({
       id: milestone.id,
@@ -279,17 +293,8 @@ export class SupabaseGoalRepository implements GoalRepository {
       .single();
     if (error) return err(toDataError(error));
 
-    if (input.milestones.length > 0) {
-      const milestones = await client.from('goal_milestones').insert(
-        input.milestones.map((milestone) => ({
-          goal_id: data.id,
-          label: milestone.label,
-          amount_cents: milestone.amount.cents,
-          due_date: milestone.dueDate.toISO(),
-        })),
-      );
-      if (milestones.error) return err(toDataError(milestones.error));
-    }
+    const milestones = await this.insertMilestones(data.id, input.milestones);
+    if (!milestones.ok) return milestones;
     if (input.saved.cents > 0) {
       const saved = await client
         .from('goal_contributions')
@@ -307,6 +312,50 @@ export class SupabaseGoalRepository implements GoalRepository {
     const { error } = await this.context.client
       .from('goal_contributions')
       .insert({ goal_id: goalId, amount_cents: amount.cents, contributed_on: on.toISO() });
+    return error ? err(toDataError(error)) : ok(undefined);
+  }
+
+  async update(id: string, input: GoalChanges): Promise<Result<Goal, DataError>> {
+    const client = this.context.client;
+    const { error } = await client
+      .from('goals')
+      .update({
+        name: input.name,
+        target_cents: input.target.cents,
+        due_date: input.dueDate.toISO(),
+        scope: input.scope,
+        project: input.project,
+      })
+      .eq('id', id);
+    if (error) return err(toDataError(error));
+    const cleared = await client.from('goal_milestones').delete().eq('goal_id', id);
+    if (cleared.error) return err(toDataError(cleared.error));
+    const milestones = await this.insertMilestones(id, input.milestones);
+    if (!milestones.ok) return milestones;
+    return this.findById(id);
+  }
+
+  async removeContribution(contributionId: string): Promise<Result<void, DataError>> {
+    const { error } = await this.context.client
+      .from('goal_contributions')
+      .delete()
+      .eq('id', contributionId);
+    return error ? err(toDataError(error)) : ok(undefined);
+  }
+
+  private async insertMilestones(
+    goalId: string,
+    milestones: GoalChanges['milestones'],
+  ): Promise<Result<void, DataError>> {
+    if (milestones.length === 0) return ok(undefined);
+    const { error } = await this.context.client.from('goal_milestones').insert(
+      milestones.map((milestone) => ({
+        goal_id: goalId,
+        label: milestone.label,
+        amount_cents: milestone.amount.cents,
+        due_date: milestone.dueDate.toISO(),
+      })),
+    );
     return error ? err(toDataError(error)) : ok(undefined);
   }
 

@@ -45,6 +45,15 @@ export const toInstallment = (row: InstallmentRow): InstallmentRecord => ({
   visibility: row.visibility,
 });
 
+const installmentRow = (input: InstallmentInput) => ({
+  account_id: input.accountId,
+  description: input.description,
+  total_cents: input.total.cents,
+  months: input.months,
+  first_payment: input.firstPayment.toISO(),
+  visibility: input.visibility,
+});
+
 export class SupabaseInstallmentRepository implements InstallmentRepository {
   constructor(private readonly context: SupabaseContext) {}
 
@@ -62,15 +71,18 @@ export class SupabaseInstallmentRepository implements InstallmentRepository {
     if (!householdId.ok) return householdId;
     const { data, error } = await this.context.client
       .from('installment_plans')
-      .insert({
-        household_id: householdId.value,
-        account_id: input.accountId,
-        description: input.description,
-        total_cents: input.total.cents,
-        months: input.months,
-        first_payment: input.firstPayment.toISO(),
-        visibility: input.visibility,
-      })
+      .insert({ household_id: householdId.value, ...installmentRow(input) })
+      .select(INSTALLMENT_COLUMNS)
+      .single();
+    if (error) return err(toDataError(error));
+    return ok(toInstallment(data as InstallmentRow));
+  }
+
+  async update(id: string, input: InstallmentInput): Promise<Result<InstallmentRecord, DataError>> {
+    const { data, error } = await this.context.client
+      .from('installment_plans')
+      .update(installmentRow(input))
+      .eq('id', id)
       .select(INSTALLMENT_COLUMNS)
       .single();
     if (error) return err(toDataError(error));

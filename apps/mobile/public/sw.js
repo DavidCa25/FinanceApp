@@ -1,6 +1,6 @@
 // Service worker de Nido: abre la app sin internet y muestra los avisos push.
-const CACHE = 'nido-app-v1';
-const APP_SHELL = ['/', '/index.html', '/manifest.json', '/icon-192.png'];
+const CACHE = 'nido-app-v2';
+const APP_SHELL = ['/', '/index.html', '/offline.html', '/manifest.json', '/icon-192.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -41,7 +41,7 @@ self.addEventListener('fetch', (event) => {
           caches.open(CACHE).then((cache) => cache.put('/index.html', copy));
           return response;
         })
-        .catch(() => caches.match('/index.html')),
+        .catch(async () => (await caches.match('/index.html')) ?? caches.match('/offline.html')),
     );
     return;
   }

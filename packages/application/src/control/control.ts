@@ -21,6 +21,7 @@ export type InstallmentInput = Omit<InstallmentRecord, 'id'>;
 export interface InstallmentRepository {
   list(): Promise<Result<InstallmentRecord[], DataError>>;
   create(input: InstallmentInput): Promise<Result<InstallmentRecord, DataError>>;
+  update(id: string, input: InstallmentInput): Promise<Result<InstallmentRecord, DataError>>;
   remove(id: string): Promise<Result<void, DataError>>;
 }
 

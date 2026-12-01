@@ -50,4 +50,47 @@ describe('fuentes y atajos', () => {
     ).toBeTruthy();
     await waitFor(() => expect(ports.ingestTokens.items).toHaveLength(1));
   });
+
+  test('la guía de Apple Pay va plegada por pasos: se abre uno a la vez', async () => {
+    await renderWithApp(<SourcesScreen onBack={jest.fn()} />);
+    await fireEvent.press(await screen.findByRole('button', { name: /^Apple Pay/ }));
+    const step2 = screen.getByRole('button', {
+      name: 'Paso 2 · Crear la automatización (no un atajo)',
+    });
+    expect(screen.queryByText(/Debes ver: Ves «Cuando se use/)).toBeNull();
+
+    await fireEvent.press(step2);
+    expect(screen.getByText(/Debes ver: Ves «Cuando se use/)).toBeTruthy();
+
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Campos del JSON (escríbelos tal cual)' }),
+    );
+    expect(screen.getByText('longitude')).toBeTruthy();
+    expect(screen.queryByText(/Debes ver: Ves «Cuando se use/)).toBeNull();
+
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Hazlo con Apple Intelligence (más rápido)' }),
+    );
+    expect(screen.getByText(/"Bearer TU_CLAVE"/)).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Si te pasa esto…' }));
+    expect(
+      screen.getByText('Me sale «¿Qué quieres que haga tu atajo?» con un cuadro para escribir.'),
+    ).toBeTruthy();
+    expect(screen.getByText(/cambia «Texto» por «Transacción»/)).toBeTruthy();
+  });
+
+  test('la guía de correo trae el script con la URL de Nido listo para copiar', async () => {
+    await renderWithApp(<SourcesScreen onBack={jest.fn()} />);
+    await fireEvent.press(await screen.findByRole('button', { name: /^Correo/ }));
+    expect(
+      screen.queryByRole('button', { name: 'Campos del JSON (escríbelos tal cual)' }),
+    ).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Script para Google Apps Script' }));
+    expect(
+      screen.getByText(
+        /const NIDO_URL = 'http:\/\/supabase\.test\/functions\/v1\/api\/ingest\/email'/,
+      ),
+    ).toBeTruthy();
+  });
 });

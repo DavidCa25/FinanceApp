@@ -1,5 +1,7 @@
+import type { Project } from '@nido/application';
 import {
   Button,
+  ConfirmButton,
   formatCurrency,
   ListRow,
   MoneyText,
@@ -10,11 +12,56 @@ import {
   Stack,
   Surface,
   Text,
+  TextField,
 } from '@nido/ui';
+import { useState } from 'react';
 import { QueryState } from '@/shared/components/query-state';
+import { errorMessage } from '@/shared/data/result-query';
 import { formatShortDate } from '@/shared/format/dates';
 import { useProjectActions, useProjectDetail } from '../hooks/use-projects';
 import { strings } from '../strings';
+
+/** Cambiar el nombre o el emoji de un proyecto. */
+function ProjectNameForm({
+  project,
+  onDone,
+}: {
+  readonly project: Project;
+  readonly onDone: () => void;
+}) {
+  const { update } = useProjectActions();
+  const [name, setName] = useState(project.name);
+  const [emoji, setEmoji] = useState(project.emoji ?? '');
+  return (
+    <Surface padding="md">
+      <Stack gap="sm">
+        <TextField label={strings.list.name} value={name} onChangeText={setName} />
+        <TextField label={strings.list.emoji} value={emoji} onChangeText={setEmoji} maxLength={8} />
+        {update.error ? (
+          <Text tone="danger" accessibilityRole="alert">
+            {errorMessage(update.error)}
+          </Text>
+        ) : null}
+        <Button
+          label={strings.detail.saveChanges}
+          disabled={!name.trim()}
+          loading={update.isPending}
+          onPress={() =>
+            update.mutate(
+              {
+                id: project.id,
+                input: { name, emoji: emoji.trim() || null, visibility: project.visibility },
+              },
+              { onSuccess: onDone },
+            )
+          }
+          fullWidth
+        />
+        <Button label={strings.detail.cancel} variant="ghost" onPress={onDone} />
+      </Stack>
+    </Surface>
+  );
+}
 
 /** Un proyecto: cuánto se ha gastado, en qué, y sus metas. */
 export function ProjectDetailScreen({
@@ -26,6 +73,7 @@ export function ProjectDetailScreen({
 }) {
   const detail = useProjectDetail(id);
   const { archive } = useProjectActions();
+  const [editing, setEditing] = useState(false);
   const data = detail.data;
   const title = data
     ? data.project.emoji
@@ -75,10 +123,17 @@ export function ProjectDetailScreen({
           )}
         </Section>
       </QueryState>
-      <Button
+      {data && editing ? (
+        <ProjectNameForm project={data.project} onDone={() => setEditing(false)} />
+      ) : (
+        <Button label={strings.detail.edit} variant="secondary" onPress={() => setEditing(true)} />
+      )}
+      <ConfirmButton
         label={strings.detail.archive}
-        variant="ghost"
-        onPress={() => archive.mutate(id, { onSuccess: onBack })}
+        question={strings.detail.archiveQuestion}
+        confirmLabel={strings.detail.archiveConfirm}
+        onConfirm={() => archive.mutate(id, { onSuccess: onBack })}
+        loading={archive.isPending}
       />
     </Screen>
   );

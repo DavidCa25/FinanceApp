@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { backdropEffect } from '../primitives/material-effects';
 import { type Theme, useThemedStyles } from '../theme';
 
 export interface ScreenProps {
@@ -14,7 +15,11 @@ const MAX_CONTENT_WIDTH = 560;
 
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
-    safeArea: { flex: 1, backgroundColor: theme.colors.background },
+    safeArea: {
+      flex: 1,
+      backgroundColor: theme.colors.background,
+      ...backdropEffect(theme.materials),
+    },
     inverse: { backgroundColor: theme.colors.inverse },
     content: {
       flexGrow: 1,

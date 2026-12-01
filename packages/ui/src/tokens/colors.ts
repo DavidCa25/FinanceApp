@@ -38,6 +38,8 @@ export interface ColorRoles {
   readonly dangerSurface: string;
   readonly success: string;
   readonly successSurface: string;
+  /** Texto sobre la opción elegida de un segmentado (lo ajusta el estilo visual). */
+  readonly onSelected: string;
 }
 
 export const lightColors: ColorRoles = {
@@ -57,6 +59,7 @@ export const lightColors: ColorRoles = {
   dangerSurface: palette.alertTint,
   success: palette.sproutStrong,
   successSurface: palette.sproutTint,
+  onSelected: palette.cloud,
 };
 
 export const darkColors: ColorRoles = {
@@ -76,4 +79,5 @@ export const darkColors: ColorRoles = {
   dangerSurface: 'rgba(255,138,112,0.12)',
   success: palette.sprout,
   successSurface: 'rgba(200,246,90,0.12)',
+  onSelected: palette.ink,
 };

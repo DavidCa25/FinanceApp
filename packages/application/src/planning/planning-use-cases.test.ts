@@ -1,5 +1,5 @@
 import { CalendarDate } from '@nido/domain';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, test } from 'vitest';
 import {
   FixedClock,
   InMemoryBudgetRepository,
@@ -11,11 +11,14 @@ import {
   StaticCategoryRepository,
 } from '../testing/in-memory';
 import {
+  AddGoalContribution,
   CreateGoal,
   GetBudgetOverview,
   GetHomeSummary,
   PlanGoal,
+  RemoveGoalContribution,
   SavePaySchedule,
+  UpdateGoal,
 } from './planning-use-cases';
 
 const USER = 'user-1';
@@ -175,5 +178,54 @@ describe('Metas', () => {
     // Con ajuste a día hábil anterior hay 16 quincenas hasta el 14 de agosto.
     expect(planned.value.plan?.periods).toBe(16);
     expect(planned.value.plan?.perPeriod.toPesos()).toBe(1_625);
+  });
+});
+
+describe('corregir metas', () => {
+  const input = {
+    name: 'Playa',
+    target: pesos(30_000),
+    saved: pesos(0),
+    dueDate: CalendarDate.parse('2027-08-14'),
+    scope: 'shared' as const,
+    project: null,
+    milestones: [],
+  };
+
+  test('corrige monto y fecha sin perder lo ahorrado', async () => {
+    const goals = new InMemoryGoalRepository();
+    const created = await new CreateGoal(goals, clock).execute(input);
+    if (!created.ok) throw new Error('seed');
+    await new AddGoalContribution(goals, clock).execute(created.value.id, pesos(2_000));
+    const updated = await new UpdateGoal(goals, clock).execute(created.value.id, {
+      ...input,
+      target: pesos(40_000),
+      dueDate: CalendarDate.parse('2027-12-20'),
+    });
+    expect(updated.ok && updated.value.target.toPesos()).toBe(40_000);
+    expect(updated.ok && updated.value.saved.toPesos()).toBe(2_000);
+  });
+
+  test('no acepta una fecha pasada al corregir', async () => {
+    const goals = new InMemoryGoalRepository();
+    const created = await new CreateGoal(goals, clock).execute(input);
+    if (!created.ok) throw new Error('seed');
+    const updated = await new UpdateGoal(goals, clock).execute(created.value.id, {
+      ...input,
+      dueDate: CalendarDate.parse('2026-01-01'),
+    });
+    expect(updated.ok).toBe(false);
+  });
+
+  test('quitar un aporte equivocado descuenta lo ahorrado', async () => {
+    const goals = new InMemoryGoalRepository();
+    const created = await new CreateGoal(goals, clock).execute(input);
+    if (!created.ok) throw new Error('seed');
+    await new AddGoalContribution(goals, clock).execute(created.value.id, pesos(20_000));
+    const [wrong] = goals.items[0]?.contributions ?? [];
+    if (!wrong) throw new Error('sin aporte');
+    await new RemoveGoalContribution(goals).execute(wrong.id);
+    expect(goals.items[0]?.saved.toPesos()).toBe(0);
+    expect(goals.items[0]?.contributions).toHaveLength(0);
   });
 });

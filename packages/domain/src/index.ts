@@ -26,6 +26,7 @@ export * from './money/format-pesos';
 export * from './money/money';
 export * from './money/parse-money-text';
 export * from './pay-schedule/current-period';
+export * from './pay-schedule/income-amount';
 export * from './pay-schedule/pay-schedule';
 export * from './pay-schedule/pay-schedule-factory';
 export * from './pay-schedule/payday-rules';

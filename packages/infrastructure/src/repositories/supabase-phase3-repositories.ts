@@ -12,6 +12,7 @@ import type {
   MoneyDateRepository,
   NetWorthHistoryRepository,
   NetWorthSnapshot,
+  SettlementInput,
   SettlementRecord,
   SettlementRepository,
   StoredTip,
@@ -39,9 +40,10 @@ interface SettlementRow {
   to_user: string;
   amount_cents: number;
   paid_on: string;
+  created_by: string;
 }
 
-const SETTLEMENT_COLUMNS = 'id, from_user, to_user, amount_cents, paid_on';
+const SETTLEMENT_COLUMNS = 'id, from_user, to_user, amount_cents, paid_on, created_by';
 
 const toSettlement = (row: SettlementRow): SettlementRecord => ({
   id: row.id,
@@ -49,6 +51,7 @@ const toSettlement = (row: SettlementRow): SettlementRecord => ({
   toUser: row.to_user,
   amount: moneyFromCents(row.amount_cents),
   paidOn: dateFromIso(row.paid_on),
+  createdBy: row.created_by,
 });
 
 export class SupabaseSettlementRepository implements SettlementRepository {
@@ -63,7 +66,7 @@ export class SupabaseSettlementRepository implements SettlementRepository {
     return ok((data as SettlementRow[]).map(toSettlement));
   }
 
-  async create(input: Omit<SettlementRecord, 'id'>): Promise<Result<SettlementRecord, DataError>> {
+  async create(input: SettlementInput): Promise<Result<SettlementRecord, DataError>> {
     const householdId = await this.context.householdId();
     if (!householdId.ok) return householdId;
     const { data, error } = await this.context.client
@@ -80,6 +83,11 @@ export class SupabaseSettlementRepository implements SettlementRepository {
     if (error) return err(toDataError(error));
     return ok(toSettlement(data as SettlementRow));
   }
+
+  async remove(id: string): Promise<Result<void, DataError>> {
+    const { error } = await this.context.client.from('settlements').delete().eq('id', id);
+    return error ? err(toDataError(error)) : ok(undefined);
+  }
 }
 
 // ----------------------------------------------------------------- Préstamos
@@ -91,18 +99,22 @@ export interface LoanRow {
   principal_cents: number;
   due_date: string | null;
   visibility: LoanRecord['visibility'];
-  loan_payments: Array<{ amount_cents: number }>;
+  loan_payments: Array<{ id: string; amount_cents: number; paid_on: string }>;
 }
 
 export const LOAN_COLUMNS =
-  'id, counterparty, direction, principal_cents, due_date, visibility, loan_payments(amount_cents)';
+  'id, counterparty, direction, principal_cents, due_date, visibility, loan_payments(id, amount_cents, paid_on)';
 
 export const toLoan = (row: LoanRow): LoanRecord => ({
   id: row.id,
   counterparty: row.counterparty,
   direction: row.direction,
   principal: moneyFromCents(row.principal_cents),
-  payments: row.loan_payments.map((payment) => moneyFromCents(payment.amount_cents)),
+  payments: row.loan_payments.map((payment) => ({
+    id: payment.id,
+    amount: moneyFromCents(payment.amount_cents),
+    paidOn: dateFromIso(payment.paid_on),
+  })),
   dueDate: row.due_date ? dateFromIso(row.due_date) : null,
   visibility: row.visibility,
 });
@@ -142,6 +154,28 @@ export class SupabaseLoanRepository implements LoanRepository {
     const { error } = await this.context.client
       .from('loan_payments')
       .insert({ loan_id: loanId, amount_cents: amount.cents });
+    return error ? err(toDataError(error)) : ok(undefined);
+  }
+
+  async update(id: string, input: LoanInput): Promise<Result<LoanRecord, DataError>> {
+    const { data, error } = await this.context.client
+      .from('loans')
+      .update({
+        counterparty: input.counterparty,
+        direction: input.direction,
+        principal_cents: input.principal.cents,
+        due_date: input.dueDate?.toISO() ?? null,
+        visibility: input.visibility,
+      })
+      .eq('id', id)
+      .select(LOAN_COLUMNS)
+      .single();
+    if (error) return err(toDataError(error));
+    return ok(toLoan(data as unknown as LoanRow));
+  }
+
+  async removePayment(paymentId: string): Promise<Result<void, DataError>> {
+    const { error } = await this.context.client.from('loan_payments').delete().eq('id', paymentId);
     return error ? err(toDataError(error)) : ok(undefined);
   }
 
@@ -317,6 +351,18 @@ export class SupabaseMoneyDateRepository implements MoneyDateRepository {
     const { data, error } = await this.context.client
       .from('money_dates')
       .insert({ household_id: householdId.value, agreements, held_on: heldOn.toISO() })
+      .select('id, held_on, agreements')
+      .single();
+    if (error) return err(toDataError(error));
+    const row = data as { id: string; held_on: string; agreements: string };
+    return ok({ id: row.id, heldOn: dateFromIso(row.held_on), agreements: row.agreements });
+  }
+
+  async update(id: string, agreements: string): Promise<Result<MoneyDate, DataError>> {
+    const { data, error } = await this.context.client
+      .from('money_dates')
+      .update({ agreements })
+      .eq('id', id)
       .select('id, held_on, agreements')
       .single();
     if (error) return err(toDataError(error));

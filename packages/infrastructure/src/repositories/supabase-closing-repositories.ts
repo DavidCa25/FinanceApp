@@ -41,6 +41,17 @@ export class SupabaseProjectRepository implements ProjectRepository {
     return ok(data as Project);
   }
 
+  async update(id: string, input: ProjectInput): Promise<Result<Project, DataError>> {
+    const { data, error } = await this.context.client
+      .from('projects')
+      .update(input)
+      .eq('id', id)
+      .select(PROJECT_COLUMNS)
+      .single();
+    if (error) return err(toDataError(error));
+    return ok(data as Project);
+  }
+
   async archive(id: string): Promise<Result<void, DataError>> {
     const { error } = await this.context.client
       .from('projects')

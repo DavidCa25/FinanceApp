@@ -50,7 +50,8 @@ test('David crea el hogar e invita a su pareja con un código', async () => {
 
   await goToMore(davidPage, 'Pareja');
   await davidPage.getByRole('button', { name: 'Generar código' }).click();
-  const code = (await davidPage.getByLabel(/^Código /).textContent())?.trim() ?? '';
+  const code =
+    (await davidPage.getByLabel(/^Código [A-Z0-9]( [A-Z0-9]){5}$/).textContent())?.trim() ?? '';
   expect(code).toMatch(/^[A-HJ-NP-Z2-9]{6}$/);
 
   await parejaPage.getByLabel('Código de 6 caracteres').fill(code.toLowerCase());
@@ -87,6 +88,14 @@ test('un pago con Apple Pay llega a la bandeja y se confirma con un toque', asyn
 
   await davidPage.goto('/movimientos');
   await expect(davidPage.getByText('STARBUCKS RFMA')).toBeVisible();
+
+  // Se corrige el comercio y el monto desde el detalle.
+  await davidPage.getByText('STARBUCKS RFMA').click();
+  await davidPage.getByLabel('Comercio o concepto').fill('Starbucks Reforma');
+  await davidPage.getByLabel('Monto', { exact: true }).fill('98');
+  await davidPage.getByRole('button', { name: 'Guardar cambios' }).click();
+  await expect(davidPage.getByText('Starbucks Reforma')).toBeVisible();
+  await expect(davidPage.getByText('STARBUCKS RFMA')).toHaveCount(0);
 });
 
 test('registro rápido: lo privado no lo ve la pareja', async () => {
@@ -96,7 +105,7 @@ test('registro rápido: lo privado no lo ve la pareja', async () => {
     await davidPage.getByRole('button', { name: key, exact: true }).click();
   await expect(davidPage.getByLabel('Monto $500')).toBeVisible();
   await davidPage.getByLabel('¿En qué?').fill('Regalo sorpresa');
-  await davidPage.getByRole('radio', { name: 'Privado' }).click();
+  await davidPage.getByRole('switch', { name: 'Privado' }).click();
   await davidPage.getByRole('button', { name: 'Guardar' }).click();
   await expect(davidPage.getByRole('tab', { name: 'Inicio' })).toBeVisible();
 
@@ -104,14 +113,15 @@ test('registro rápido: lo privado no lo ve la pareja', async () => {
   await expect(davidPage.getByText('Regalo sorpresa')).toBeVisible();
 
   await parejaPage.goto('/movimientos');
-  await expect(parejaPage.getByText('STARBUCKS RFMA')).toBeVisible();
+  await expect(parejaPage.getByText('Starbucks Reforma')).toBeVisible();
   await expect(parejaPage.getByText('Regalo sorpresa')).toHaveCount(0);
 });
 
 test('ingresos, meta con anticipo y su tabulador quincenal', async () => {
   await davidPage.goto('/ingresos');
   await davidPage.getByLabel('Nombre').fill('Sueldo');
-  await davidPage.getByLabel('Monto por día de pago').fill('14500');
+  await davidPage.getByLabel('Monto', { exact: true }).fill('29000');
+  await expect(davidPage.getByText(/Te llegarán .*14,500.* por quincena/)).toBeVisible();
   await davidPage.getByRole('button', { name: 'Agregar ingreso' }).click();
   await expect(davidPage.getByText('Sueldo', { exact: true })).toBeVisible();
 

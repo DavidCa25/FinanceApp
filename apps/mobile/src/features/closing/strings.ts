@@ -25,6 +25,12 @@ export const strings = {
     smallSpend: 'Es gasto hormiga',
     create: 'Crear categoría',
     remove: 'Borrar',
+    edit: 'Editar',
+    editTitle: (name: string) => `Editar ${name}`,
+    saveChanges: 'Guardar cambios',
+    cancel: 'Cancelar',
+    removeQuestion: '¿Borrar esta categoría? Sus movimientos quedan sin categoría.',
+    removeConfirm: 'Sí, borrar',
   },
   debts: {
     title: 'Salir de deudas',

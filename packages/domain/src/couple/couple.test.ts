@@ -51,7 +51,7 @@ describe('préstamos', () => {
         counterparty: 'Primo',
         direction: 'lent',
         principal: pesos(3_000),
-        payments: [pesos(1_000)],
+        payments: [{ id: 'p1', amount: pesos(1_000), paidOn: CalendarDate.parse('2026-11-15') }],
         dueDate: CalendarDate.parse('2026-11-30'),
       },
       today,

@@ -13,6 +13,7 @@ export type TextTone = keyof Pick<
   | 'danger'
   | 'success'
   | 'accent'
+  | 'onSelected'
 >;
 
 export interface TextProps extends NativeTextProps {

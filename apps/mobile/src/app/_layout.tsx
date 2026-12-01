@@ -5,6 +5,9 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { AppProviders } from '@/composition/app-providers';
+
+export { RouteErrorBoundary as ErrorBoundary } from '@/features/system';
+
 import { registerServiceWorker } from '@/shared/platform/service-worker';
 
 SplashScreen.preventAutoHideAsync();

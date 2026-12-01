@@ -22,5 +22,19 @@ export const strings = {
     share: 'Compartir código',
     shareMessage: (code: string) => `Únete a nuestro hogar en Nido con el código ${code}`,
     complete: 'Ya están los dos. Lo compartido lo ven ambos; lo privado, solo quien lo registra.',
+    householdName: 'Nombre del hogar',
+    rename: 'Cambiar nombre',
+    saveName: 'Guardar nombre',
+    cancel: 'Cancelar',
+  },
+  move: {
+    title: '¿Tu pareja ya tiene su propio hogar en Nido?',
+    body: 'Pídele que genere un código en su pantalla Pareja y únete a su hogar con todo lo que ya registraste.',
+    codeLabel: 'Código de tu pareja',
+    codePlaceholder: 'Ej. 7K4QN2',
+    action: 'Unirme al hogar de mi pareja',
+    question:
+      'Tus cuentas, movimientos, metas y demás datos se llevan al hogar de tu pareja; lo privado sigue privado. Tu hogar actual desaparece. ¿Continuar?',
+    confirm: 'Sí, unirme',
   },
 } as const;

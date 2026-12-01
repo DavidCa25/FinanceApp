@@ -1,5 +1,7 @@
 import { pesos } from '@nido/application/testing';
+import { CalendarDate } from '@nido/domain';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { chooseOption } from '@/test/choose-option';
 import { createTestPorts, renderWithApp, type TestPorts } from '@/test/test-container';
 import { AlertsScreen } from './screens/alerts-screen';
 import { BirthdaysScreen } from './screens/birthdays-screen';
@@ -114,5 +116,48 @@ describe('cumpleaños y calendario', () => {
         `webcal://supabase.test/functions/v1/api/calendar/cal_${'1'.padStart(48, '0')}.ics`,
       ),
     ).toBeTruthy();
+  });
+});
+
+describe('corregir MSI y cumpleaños', () => {
+  test('corrige el total y los meses de una compra a MSI', async () => {
+    const ports = createTestPorts();
+    await ports.installments.create({
+      description: 'Pantalla',
+      total: pesos(12_000),
+      months: 12,
+      firstPayment: CalendarDate.parse('2026-10-15'),
+      accountId: null,
+      visibility: 'shared',
+    });
+    await renderWithApp(<InstallmentsScreen onBack={jest.fn()} />, ports);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Editar' }));
+    expect(screen.getByText('Editar Pantalla')).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('Total de la compra ($)'), '9,000');
+    await chooseOption('Meses', '6 MSI', 'last');
+    await fireEvent.press(screen.getByRole('button', { name: 'Guardar cambios' }));
+    await waitFor(() => expect(ports.installments.items[0]?.months).toBe(6));
+    expect(ports.installments.items[0]?.total.toPesos()).toBe(9_000);
+    expect(ports.installments.items).toHaveLength(1);
+  });
+
+  test('corrige la fecha de un cumpleaños sin año', async () => {
+    const ports = createTestPorts();
+    await ports.people.save({
+      name: 'Mamá',
+      relation: null,
+      birthMonth: 3,
+      birthDay: 10,
+      birthYear: null,
+      giftBudget: pesos(1_000),
+      visibility: 'shared',
+    });
+    await renderWithApp(<BirthdaysScreen onBack={jest.fn()} />, ports);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Editar' }));
+    expect(screen.getByLabelText('Fecha de nacimiento').props.value).toBe('2000-03-10');
+    await fireEvent.changeText(screen.getByLabelText('Fecha de nacimiento'), '2000-03-12');
+    await fireEvent.press(screen.getByRole('button', { name: 'Guardar cambios' }));
+    await waitFor(() => expect(ports.people.items[0]?.birthDay).toBe(12));
+    expect(ports.people.items[0]?.birthYear).toBeNull();
   });
 });

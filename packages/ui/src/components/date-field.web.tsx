@@ -17,9 +17,9 @@ export function DateField({ label, value, onChange, error, min }: DateFieldProps
     style: {
       minHeight: minTouchTarget + theme.spacing.xxs,
       padding: `0 ${theme.spacing.md}px`,
-      borderRadius: theme.radii.md,
-      border: `1px solid ${error ? theme.colors.danger : theme.colors.border}`,
-      backgroundColor: theme.colors.surface,
+      borderRadius: theme.materials.radius.control,
+      border: `1px solid ${error ? theme.colors.danger : theme.materials.stroke}`,
+      backgroundColor: theme.materials.fill,
       color: theme.colors.textPrimary,
       fontFamily: theme.typography.body.fontFamily,
       fontSize: theme.typography.body.fontSize,

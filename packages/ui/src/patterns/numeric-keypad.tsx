@@ -20,10 +20,10 @@ const createStyles = (theme: Theme) =>
     key: {
       flex: 1,
       height: KEY_HEIGHT,
-      borderRadius: theme.radii.lg,
+      borderRadius: theme.materials.radius.control,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: theme.colors.surface,
+      backgroundColor: theme.materials.key,
     },
   });
 

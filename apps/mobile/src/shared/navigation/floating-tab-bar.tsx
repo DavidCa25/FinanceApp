@@ -1,4 +1,12 @@
-import { Icon, type IconName, Stack, type Theme, useThemedStyles } from '@nido/ui';
+import {
+  glassEffect,
+  Icon,
+  type IconName,
+  Stack,
+  type Theme,
+  useTheme,
+  useThemedStyles,
+} from '@nido/ui';
 import { Pressable, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -28,8 +36,11 @@ const createStyles = (theme: Theme) =>
       left: theme.spacing.md,
       right: theme.spacing.md,
       height: BAR_HEIGHT,
-      borderRadius: theme.radii.xl,
-      backgroundColor: theme.colors.emphasis,
+      borderRadius: Math.min(theme.materials.radius.button, BAR_HEIGHT / 2),
+      backgroundColor: theme.materials.bar.fill,
+      borderWidth: 1,
+      borderColor: theme.materials.stroke,
+      ...glassEffect(theme.materials),
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-around',
@@ -38,8 +49,8 @@ const createStyles = (theme: Theme) =>
     primary: {
       width: PRIMARY_SIZE,
       height: PRIMARY_SIZE,
-      borderRadius: theme.radii.lg,
-      backgroundColor: theme.colors.accent,
+      borderRadius: Math.min(theme.materials.radius.button, PRIMARY_SIZE / 2),
+      backgroundColor: theme.materials.primary,
       alignItems: 'center',
       justifyContent: 'center',
     },
@@ -54,6 +65,7 @@ export function FloatingTabBar({
   primaryActionLabel,
 }: FloatingTabBarProps) {
   const styles = useThemedStyles(createStyles);
+  const { materials } = useTheme();
   const insets = useSafeAreaInsets();
   const items = tabs.map((tab) => {
     const active = tab.routeName === activeRouteName;
@@ -66,7 +78,7 @@ export function FloatingTabBar({
         onPress={() => onSelect(tab.routeName)}
         style={styles.tab}
       >
-        <Icon name={tab.icon} tone={active ? 'accent' : 'onEmphasis'} />
+        <Icon name={tab.icon} tone={active ? materials.bar.iconActive : materials.bar.icon} />
       </Pressable>
     );
   });
